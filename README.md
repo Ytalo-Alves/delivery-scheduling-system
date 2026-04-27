@@ -129,9 +129,9 @@ Em producao, configure `DATABASE_URL` no Render com a connection string do Neon.
 Workflows:
 
 - `.github/workflows/api-ci.yml`: typecheck, Prisma generate, testes unitarios, testes de integracao, build da API e deploy no Render apos sucesso.
-- `.github/workflows/web-ci.yml`: typecheck e build do frontend.
+- `.github/workflows/web-ci.yml`: typecheck, build do frontend e deploy no Netlify em `push` para `main`.
 
-O deploy da API so roda em `push` para `main` e depois do job `test-and-build`.
+Os deploys da API e do frontend so rodam em `push` para `main` depois das validacoes dos respectivos workflows.
 
 ## GitHub Secrets
 
@@ -163,7 +163,7 @@ gh secret set FRONTEND_URL
 O arquivo `render.yaml` prepara a API:
 
 - Root directory: `apps/api`
-- Build: `npm install && npm run prisma:generate && npm run build`
+- Build: `npm install --include=dev && npm run prisma:generate && npm run build`
 - Start: `npm run prisma:deploy && npm run start`
 - Health check: `/health`
 
@@ -187,6 +187,7 @@ O arquivo `netlify.toml` prepara o frontend:
 - Redirect SPA: `/* -> /index.html`
 
 Configure `VITE_API_URL` no Netlify com a URL publica da API publicada no Render.
+O workflow `Web CI` tambem usa `NETLIFY_AUTH_TOKEN`, `NETLIFY_SITE_ID` e `VITE_API_URL` para publicar o build automaticamente.
 
 ## Branch Main
 

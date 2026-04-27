@@ -53,15 +53,16 @@ npm audit
 - `JWT_EXPIRES_IN`
 - `RENDER_API_KEY`
 - `RENDER_SERVICE_ID`
-- `RENDER_DEPLOY_HOOK_KEY`
 - `NETLIFY_AUTH_TOKEN`
 - `NETLIFY_SITE_ID`
 - `VITE_API_URL`
 
+`RENDER_DEPLOY_HOOK_KEY` e opcional. O workflow atual dispara deploy pela Render API usando `RENDER_API_KEY` e `RENDER_SERVICE_ID`.
+
 ## Deploy
 
-Render deve receber a API por Git/Blueprint usando `render.yaml`.
+Render recebe a API por Git/Blueprint usando `render.yaml`. O build instala dependencias de desenvolvimento com `npm install --include=dev` porque TypeScript, Prisma CLI e tipos sao necessarios durante o build.
 
-Netlify deve receber o frontend por deploy automatico GitHub usando `netlify.toml`.
+Netlify recebe o frontend pelo workflow `.github/workflows/web-ci.yml`, que faz typecheck, build e deploy em `push` para `main`. O `netlify.toml` define base, publish e redirect SPA.
 
 Neon deve fornecer a connection string PostgreSQL via `DATABASE_URL` nos ambientes de producao e teste.

@@ -35,3 +35,23 @@ jobs:
 
       - name: Build Web
         run: npm run build --workspace @deliveries/web
+
+      - name: Deploy Web to Netlify
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+        run: |
+          if [ -z "$NETLIFY_AUTH_TOKEN" ] || [ -z "$NETLIFY_SITE_ID" ]; then
+            echo "Netlify secrets are not configured. Skipping deploy."
+            exit 0
+          fi
+
+          npx netlify deploy \
+            --prod \
+            --no-build \
+            --filter @deliveries/web \
+            --dir apps/web/dist \
+            --site "$NETLIFY_SITE_ID" \
+            --auth "$NETLIFY_AUTH_TOKEN" \
+            --message "Deploy $GITHUB_SHA"
