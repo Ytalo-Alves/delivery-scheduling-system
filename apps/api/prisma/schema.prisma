@@ -1,0 +1,131 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  USER
+  CLIENT
+}
+
+enum LoadType {
+  PALETIZADA
+  BATIDA
+}
+
+enum ScheduleStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  RESCHEDULED
+  CANCELED
+  COMPLETED
+}
+
+enum NotificationType {
+  APPROVAL
+  REJECTION
+  CANCELLATION
+  RESCHEDULE
+  MANUAL
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+model User {
+  id            String            @id @default(uuid())
+  name          String
+  email         String            @unique
+  password_hash String
+  role          Role
+  is_active     Boolean           @default(true)
+  created_at    DateTime          @default(now())
+  updated_at    DateTime          @updatedAt
+
+  schedules         Schedule[]          @relation("ClientSchedules")
+  approvedSchedules Schedule[]          @relation("ApprovedSchedules")
+  histories         ScheduleHistory[]
+  notifications     Notification[]
+
+  @@index([role])
+  @@index([is_active])
+}
+
+model Schedule {
+  id                    String         @id @default(uuid())
+  supplier_name         String
+  order_number          String
+  cargo_type            String
+  load_type             LoadType
+  requested_date        DateTime       @db.Date
+  requested_time        String
+  quantity_volumes      Int
+  quantity_items        Int
+  invoice_file_url      String
+  status                ScheduleStatus @default(PENDING)
+  rejection_reason      String?
+  cancellation_reason   String?
+  rescheduled_from_date DateTime?      @db.Date
+  rescheduled_from_time String?
+  client_id             String
+  approved_by           String?
+  created_at            DateTime       @default(now())
+  updated_at            DateTime       @updatedAt
+
+  client        User              @relation("ClientSchedules", fields: [client_id], references: [id])
+  approvedBy    User?             @relation("ApprovedSchedules", fields: [approved_by], references: [id])
+  histories     ScheduleHistory[]
+  notifications Notification[]
+
+  @@index([client_id])
+  @@index([status])
+  @@index([requested_date])
+  @@index([order_number])
+  @@index([supplier_name])
+}
+
+model ScheduleHistory {
+  id            String   @id @default(uuid())
+  schedule_id   String
+  user_id       String
+  action        String
+  previous_data Json?
+  new_data      Json?
+  notes         String?
+  created_at    DateTime @default(now())
+
+  schedule Schedule @relation(fields: [schedule_id], references: [id])
+  user     User     @relation(fields: [user_id], references: [id])
+
+  @@index([schedule_id])
+  @@index([user_id])
+  @@index([action])
+}
+
+model Notification {
+  id          String             @id @default(uuid())
+  schedule_id String
+  client_id   String
+  type        NotificationType
+  email       String
+  subject     String
+  message     String
+  sent_at     DateTime?
+  status      NotificationStatus @default(PENDING)
+
+  schedule Schedule @relation(fields: [schedule_id], references: [id])
+  client   User     @relation(fields: [client_id], references: [id])
+
+  @@index([schedule_id])
+  @@index([client_id])
+  @@index([status])
+}

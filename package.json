@@ -1,0 +1,25 @@
+{
+  "name": "sistema-agendamento-entregas",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace @deliveries/api",
+    "dev:api": "npm run dev --workspace @deliveries/api",
+    "dev:web": "npm run dev --workspace @deliveries/web",
+    "build": "npm run build --workspace @deliveries/api && npm run build --workspace @deliveries/web",
+    "test": "npm run test --workspace @deliveries/api",
+    "test:unit": "npm run test:unit --workspace @deliveries/api",
+    "test:integration": "npm run test:integration --workspace @deliveries/api",
+    "typecheck": "npm run typecheck --workspace @deliveries/api && npm run typecheck --workspace @deliveries/web",
+    "db:generate": "npm run db:generate --workspace @deliveries/api",
+    "db:migrate": "npm run db:migrate --workspace @deliveries/api",
+    "db:seed": "npm run db:seed --workspace @deliveries/api"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
