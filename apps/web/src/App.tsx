@@ -117,7 +117,7 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#eef1f6] text-slate-950">
+    <div className="min-h-screen bg-[#f5f7fb] text-slate-950">
       {toast ? <Toast message={toast.message} type={toast.type} /> : null}
 
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
@@ -173,15 +173,15 @@ export function App() {
       </header>
 
       <main className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8">
-        <div className="mb-6 grid gap-4 rounded-[28px] bg-slate-950 p-6 text-white lg:grid-cols-[1fr_auto] lg:items-end">
+        <div className="mb-6 grid gap-4 rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm shadow-slate-200/40 lg:grid-cols-[1fr_auto] lg:items-end">
           <div>
-            <p className="text-sm font-medium text-slate-400">Sistema de Agendamento de Entregas</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-[-0.04em] sm:text-4xl">{currentTitle(view)}</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">{currentDescription(view)}</p>
+            <p className="text-sm font-medium text-indigo-600">Sistema de Agendamento de Entregas</p>
+            <h1 className="mt-2 text-3xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-4xl">{currentTitle(view)}</h1>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">{currentDescription(view)}</p>
           </div>
-          <div className="rounded-2xl bg-white/10 px-4 py-3 ring-1 ring-white/10">
+          <div className="rounded-2xl bg-slate-50 px-4 py-3 ring-1 ring-slate-200">
             <p className="text-xs font-medium uppercase tracking-[0.14em] text-slate-400">Sessao</p>
-            <p className="mt-1 text-sm font-semibold">{user.name}</p>
+            <p className="mt-1 text-sm font-semibold text-slate-800">{user.name}</p>
           </div>
         </div>
 
@@ -219,13 +219,13 @@ function NavButton({ item, active, onClick }: { item: NavItem; active: boolean; 
       type="button"
       onClick={onClick}
       className={`grid min-h-14 grid-cols-[18px_1fr] items-center gap-3 rounded-2xl px-3 text-left transition focus:outline-none focus:ring-4 focus:ring-slate-200 ${
-        active ? 'bg-slate-950 text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'
+        active ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'
       }`}
     >
       <Icon size={18} className={active ? 'text-white' : 'text-slate-400'} />
       <span>
         <span className="block text-sm font-semibold">{item.label}</span>
-        <span className={active ? 'block text-xs text-slate-300' : 'block text-xs text-slate-400'}>
+        <span className={active ? 'block text-xs text-indigo-100' : 'block text-xs text-slate-400'}>
           {item.description}
         </span>
       </span>
@@ -235,11 +235,11 @@ function NavButton({ item, active, onClick }: { item: NavItem; active: boolean; 
 
 function currentTitle(view: View) {
   const titles: Record<View, string> = {
-    dashboard: 'Cockpit operacional',
+    dashboard: 'Operação',
     schedules: 'Fila de agendamentos',
-    calendar: 'Mapa de agenda',
-    request: 'Nova solicitacao',
-    users: 'Controle de acessos',
+    calendar: 'Agenda',
+    request: 'Nova solicitação',
+    users: 'Acessos',
     reports: 'Relatorios'
   };
   return titles[view];
@@ -247,9 +247,9 @@ function currentTitle(view: View) {
 
 function currentDescription(view: View) {
   const descriptions: Record<View, string> = {
-    dashboard: 'Acompanhe pendencias, entregas de hoje e proximas janelas de recebimento em uma tela de comando.',
-    schedules: 'Analise pedidos, aprove, recuse, remarquem ou cancele entregas em um fluxo unico de decisao.',
-    calendar: 'Veja a carga operacional distribuida por dia e horario.',
+    dashboard: 'Pendências, entregas de hoje e próximas janelas em uma visão simples.',
+    schedules: 'Analise pedidos e tome decisões sem perder contexto.',
+    calendar: 'Janelas de recebimento distribuídas por dia e horário.',
     request: 'Registre uma nova entrega com pedido, carga, janela e documento fiscal.',
     users: 'Gerencie perfis, status de usuario e acessos administrativos.',
     reports: 'Gere indicadores e exporte dados operacionais de agendamento.'

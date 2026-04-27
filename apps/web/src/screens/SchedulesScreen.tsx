@@ -211,50 +211,50 @@ export function SchedulesScreen({
                   <button
                     key={schedule.id}
                     type="button"
-                    className={`grid w-full gap-4 rounded-[24px] border p-4 text-left transition lg:grid-cols-[150px_1fr_180px_130px_auto] lg:items-center ${
+                    className={`grid w-full gap-4 rounded-2xl border p-4 text-left transition lg:grid-cols-[150px_1fr_220px_110px_auto] lg:items-center ${
                       selected?.id === schedule.id
-                        ? 'border-slate-950 bg-slate-950 text-white'
+                        ? 'border-indigo-200 bg-indigo-50/70 ring-1 ring-indigo-100'
                         : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
                     }`}
                     onClick={() => loadDetails(schedule)}
                   >
                     <div>
-                      <p className={selected?.id === schedule.id ? 'text-sm font-semibold text-white' : 'text-sm font-semibold text-slate-950'}>
+                      <p className="text-sm font-semibold text-slate-950">
                         {formatDate(schedule.requested_date)}
                       </p>
-                      <p className={selected?.id === schedule.id ? 'mt-1 text-xs text-slate-300' : 'mt-1 text-xs text-slate-500'}>
+                      <p className="mt-1 text-xs text-slate-500">
                         {schedule.requested_time}
                       </p>
                     </div>
 
                     <div className="min-w-0">
-                      <p className={selected?.id === schedule.id ? 'truncate font-semibold text-white' : 'truncate font-semibold text-slate-950'}>
+                      <p className="truncate font-semibold text-slate-950">
                         {schedule.supplier_name}
                       </p>
-                      <p className={selected?.id === schedule.id ? 'mt-1 text-xs text-slate-300' : 'mt-1 text-xs text-slate-500'}>
+                      <p className="mt-1 text-xs text-slate-500">
                         Pedido {schedule.order_number}
                       </p>
                     </div>
 
                     <div>
-                      <p className={selected?.id === schedule.id ? 'text-xs text-slate-300' : 'text-xs text-slate-500'}>Carga</p>
-                      <p className={selected?.id === schedule.id ? 'mt-1 text-sm font-medium text-white' : 'mt-1 text-sm font-medium text-slate-800'}>
+                      <p className="text-sm font-medium text-slate-800">
                         {schedule.cargo_type}
                       </p>
+                      <p className="mt-1 text-xs text-slate-500">{schedule.load_type}</p>
                     </div>
 
                     <div>
-                      <p className={selected?.id === schedule.id ? 'text-xs text-slate-300' : 'text-xs text-slate-500'}>Volumes</p>
-                      <p className={selected?.id === schedule.id ? 'mt-1 text-sm font-medium text-white' : 'mt-1 text-sm font-medium text-slate-800'}>
+                      <p className="text-sm font-medium text-slate-800">
                         {schedule.quantity_volumes}
                       </p>
+                      <p className="mt-1 text-xs text-slate-500">volumes</p>
                     </div>
 
                     <div className="flex items-center justify-between gap-3 lg:justify-end">
                       <StatusBadge status={schedule.status} />
                       {canManage && schedule.status === 'PENDING' ? (
                         <span
-                          className="inline-flex min-h-10 items-center rounded-xl bg-white px-3 text-sm font-semibold text-slate-950"
+                          className="inline-flex min-h-10 items-center rounded-xl bg-indigo-600 px-3 text-sm font-semibold text-white"
                           onClick={(event) => {
                             event.stopPropagation();
                             setAction({ type: 'approve', schedule });
