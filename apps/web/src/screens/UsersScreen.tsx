@@ -1,10 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Power, ShieldCheck, UserPlus } from 'lucide-react';
+import { Power, ShieldCheck, UserPlus, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { api, getApiError } from '../api';
-import { Button, Field, Input, Panel, Select } from '../components/ui';
+import { Button, EmptyState, Field, Input, LoadingState, Modal, Panel, Select } from '../components/ui';
 import type { User } from '../types';
 
 const userSchema = z.object({
@@ -25,6 +25,7 @@ export function UsersScreen({
 }) {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
+  const [deactivating, setDeactivating] = useState<User | null>(null);
   const {
     register,
     handleSubmit,
@@ -63,10 +64,10 @@ export function UsersScreen({
   }
 
   async function deactivate(user: User) {
-    if (!confirm(`Desativar ${user.name}?`)) return;
     try {
       await api.patch(`/users/${user.id}/deactivate`);
       onSuccess('Usuario desativado.');
+      setDeactivating(null);
       await load();
     } catch (error) {
       onError(getApiError(error));
@@ -77,10 +78,13 @@ export function UsersScreen({
     <div className="grid gap-6 xl:grid-cols-[420px_1fr]">
       <Panel className="p-5">
         <header className="mb-5 flex items-center gap-3">
-          <span className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-teal-50 text-teal-700">
+          <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-teal-50 text-teal-700 ring-1 ring-teal-100">
             <UserPlus size={22} />
           </span>
-          <h2 className="text-xl font-bold text-zinc-950">Novo usuario</h2>
+          <div>
+            <h2 className="text-xl font-black text-zinc-950">Novo usuario</h2>
+            <p className="text-sm font-semibold text-zinc-500">Perfis seguem as permissoes existentes.</p>
+          </div>
         </header>
         <form className="grid gap-4" onSubmit={handleSubmit(submit)}>
           <Field label="Nome" error={errors.name?.message}>
@@ -103,15 +107,21 @@ export function UsersScreen({
         </form>
       </Panel>
 
-      <Panel>
+      <Panel className="overflow-hidden">
         <header className="flex items-center gap-3 border-b border-zinc-200 px-5 py-4">
-          <ShieldCheck size={22} className="text-teal-700" />
-          <h2 className="text-xl font-bold text-zinc-950">Usuarios</h2>
+          <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-zinc-100 text-zinc-700 ring-1 ring-zinc-200">
+            <Users size={21} />
+          </span>
+          <div>
+            <h2 className="text-xl font-black text-zinc-950">Usuarios</h2>
+            <p className="text-sm font-semibold text-zinc-500">Cadastro, status e perfil de acesso.</p>
+          </div>
         </header>
         {loading ? (
-          <p className="p-5 text-sm font-semibold text-zinc-500">Carregando usuarios...</p>
+          <LoadingState label="Carregando usuarios..." />
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[680px] text-left text-sm">
               <thead className="bg-zinc-50 text-xs uppercase text-zinc-500">
                 <tr>
@@ -124,18 +134,22 @@ export function UsersScreen({
               </thead>
               <tbody className="divide-y divide-zinc-100">
                 {users.map((user) => (
-                  <tr key={user.id}>
-                    <td className="px-5 py-4 font-bold text-zinc-950">{user.name}</td>
+                  <tr key={user.id} className="transition hover:bg-zinc-50">
+                    <td className="px-5 py-4 font-black text-zinc-950">{user.name}</td>
                     <td className="px-5 py-4 text-zinc-600">{user.email}</td>
                     <td className="px-5 py-4 font-semibold text-zinc-700">{user.role}</td>
-                    <td className="px-5 py-4">{user.is_active ? 'Ativo' : 'Inativo'}</td>
+                    <td className="px-5 py-4">
+                      <span className={`rounded-full px-2.5 py-1 text-xs font-black ring-1 ${user.is_active ? 'bg-emerald-50 text-emerald-800 ring-emerald-200' : 'bg-zinc-100 text-zinc-700 ring-zinc-200'}`}>
+                        {user.is_active ? 'Ativo' : 'Inativo'}
+                      </span>
+                    </td>
                     <td className="px-5 py-4 text-right">
                       <Button
                         type="button"
                         variant="secondary"
                         disabled={!user.is_active}
                         icon={<Power size={16} />}
-                        onClick={() => deactivate(user)}
+                        onClick={() => setDeactivating(user)}
                       >
                         Desativar
                       </Button>
@@ -145,8 +159,40 @@ export function UsersScreen({
               </tbody>
             </table>
           </div>
+          <div className="grid gap-3 p-4 md:hidden">
+            {users.map((user) => (
+              <article key={user.id} className="rounded-2xl bg-white p-4 ring-1 ring-zinc-200">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-black text-zinc-950">{user.name}</p>
+                    <p className="mt-1 break-words text-sm font-semibold text-zinc-500">{user.email}</p>
+                  </div>
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-black ring-1 ${user.is_active ? 'bg-emerald-50 text-emerald-800 ring-emerald-200' : 'bg-zinc-100 text-zinc-700 ring-zinc-200'}`}>
+                    {user.is_active ? 'Ativo' : 'Inativo'}
+                  </span>
+                </div>
+                <p className="mt-3 text-sm font-bold text-zinc-700">Perfil: {user.role}</p>
+                <Button type="button" variant="secondary" className="mt-4 w-full" disabled={!user.is_active} icon={<Power size={16} />} onClick={() => setDeactivating(user)}>
+                  Desativar
+                </Button>
+              </article>
+            ))}
+          </div>
+          {users.length === 0 ? <EmptyState title="Nenhum usuario encontrado" description="Novos usuarios criados aparecerao nesta lista." icon={<ShieldCheck size={22} />} /> : null}
+          </>
         )}
       </Panel>
+      {deactivating ? (
+        <Modal title="Desativar usuario" onClose={() => setDeactivating(null)}>
+          <p className="text-sm font-semibold text-zinc-600">
+            Confirmar desativacao de <strong className="text-zinc-950">{deactivating.name}</strong>?
+          </p>
+          <div className="mt-5 flex justify-end gap-2">
+            <Button type="button" variant="ghost" onClick={() => setDeactivating(null)}>Voltar</Button>
+            <Button type="button" variant="danger" icon={<Power size={16} />} onClick={() => deactivate(deactivating)}>Desativar</Button>
+          </div>
+        </Modal>
+      ) : null}
     </div>
   );
 }

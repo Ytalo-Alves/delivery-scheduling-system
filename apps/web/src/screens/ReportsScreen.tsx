@@ -1,7 +1,7 @@
-import { BarChart3, Download, Filter } from 'lucide-react';
+import { BarChart3, Download, Filter, Package, TrendingUp } from 'lucide-react';
 import { useState } from 'react';
 import { api, getApiError } from '../api';
-import { Button, Field, Input, Panel, Select } from '../components/ui';
+import { Button, Field, Input, Panel, Select, StatCard } from '../components/ui';
 import type { ReportData } from '../types';
 import { statusOptions } from '../utils';
 
@@ -77,11 +77,19 @@ export function ReportsScreen({
   return (
     <div className="grid gap-6">
       <Panel className="p-5">
-        <header className="mb-5 flex items-center gap-3">
-          <span className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-teal-50 text-teal-700">
+        <header className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex items-center gap-3">
+          <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-teal-50 text-teal-700 ring-1 ring-teal-100">
             <Filter size={22} />
           </span>
-          <h2 className="text-xl font-bold text-zinc-950">Relatorios</h2>
+          <div>
+            <h2 className="text-xl font-black text-zinc-950">Relatorios</h2>
+            <p className="text-sm font-semibold text-zinc-500">Analise por periodo, fornecedor, status e carga.</p>
+          </div>
+          </div>
+          <Button type="button" variant="secondary" onClick={exportCsv} icon={<Download size={18} />}>
+            Exportar CSV
+          </Button>
         </header>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <Field label="Data inicial">
@@ -125,28 +133,22 @@ export function ReportsScreen({
             <Button type="button" onClick={loadReport} disabled={loading} icon={<BarChart3 size={18} />}>
               {loading ? 'Gerando...' : 'Gerar'}
             </Button>
-            <Button type="button" variant="secondary" onClick={exportCsv} icon={<Download size={18} />}>
-              CSV
-            </Button>
           </div>
         </div>
       </Panel>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
-          ['Total', totals?.total ?? 0],
-          ['Aprovados', totals?.approved ?? 0],
-          ['Recusados', totals?.rejected ?? 0],
-          ['Cancelados', totals?.canceled ?? 0],
-          ['Remarcados', totals?.rescheduled ?? 0],
-          ['Pendentes', totals?.pending ?? 0],
-          ['Volumes', totals?.quantity_volumes ?? 0],
-          ['Itens', totals?.quantity_items ?? 0]
-        ].map(([label, value]) => (
-          <Panel key={label} className="p-5">
-            <p className="text-sm font-semibold text-zinc-500">{label}</p>
-            <strong className="mt-2 block text-3xl text-zinc-950">{value}</strong>
-          </Panel>
+          { label: 'Total', value: totals?.total ?? 0, tone: 'teal' as const, icon: <TrendingUp size={22} /> },
+          { label: 'Aprovados', value: totals?.approved ?? 0, tone: 'emerald' as const, icon: <BarChart3 size={22} /> },
+          { label: 'Recusados', value: totals?.rejected ?? 0, tone: 'rose' as const, icon: <BarChart3 size={22} /> },
+          { label: 'Cancelados', value: totals?.canceled ?? 0, tone: 'zinc' as const, icon: <BarChart3 size={22} /> },
+          { label: 'Remarcados', value: totals?.rescheduled ?? 0, tone: 'sky' as const, icon: <BarChart3 size={22} /> },
+          { label: 'Pendentes', value: totals?.pending ?? 0, tone: 'amber' as const, icon: <BarChart3 size={22} /> },
+          { label: 'Volumes', value: totals?.quantity_volumes ?? 0, tone: 'indigo' as const, icon: <Package size={22} /> },
+          { label: 'Itens', value: totals?.quantity_items ?? 0, tone: 'zinc' as const, icon: <Package size={22} /> }
+        ].map((item) => (
+          <StatCard key={item.label} label={item.label} value={item.value} tone={item.tone} icon={item.icon} />
         ))}
       </div>
     </div>

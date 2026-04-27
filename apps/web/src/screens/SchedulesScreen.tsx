@@ -1,7 +1,20 @@
-import { Check, ClipboardList, RefreshCcw, Search, Send, X, XCircle } from 'lucide-react';
+import {
+  Check,
+  ChevronDown,
+  ClipboardList,
+  Clock3,
+  Filter,
+  Package,
+  RefreshCcw,
+  Search,
+  Send,
+  Truck,
+  X,
+  XCircle
+} from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { api, getApiError } from '../api';
-import { Button, Field, Input, Panel, Select, StatusBadge, Textarea } from '../components/ui';
+import { Button, EmptyState, Field, Input, LoadingState, Modal, Panel, Select, StatCard, StatusBadge, Textarea } from '../components/ui';
 import type { Role, Schedule } from '../types';
 import { canManageSchedules, formatDate, formatDateTime, statusOptions } from '../utils';
 
@@ -57,6 +70,7 @@ export function SchedulesScreen({
   const [selected, setSelected] = useState<Schedule | null>(null);
   const [loading, setLoading] = useState(true);
   const [action, setAction] = useState<ActionState>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const canManage = canManageSchedules(role);
 
   async function load() {
@@ -98,12 +112,12 @@ export function SchedulesScreen({
       <Panel className="p-5">
         <header className="mb-5 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex items-center gap-3">
-            <span className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-teal-50 text-teal-700">
+            <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-teal-50 text-teal-700 ring-1 ring-teal-100">
               <ClipboardList size={22} />
             </span>
             <div>
-              <h2 className="text-xl font-bold text-zinc-950">Agendamentos</h2>
-              <p className="text-sm font-medium text-zinc-500">
+              <h2 className="text-xl font-black text-zinc-950">Central de agendamentos</h2>
+              <p className="text-sm font-semibold text-zinc-500">
                 Hoje: {summary.today} · Futuros: {summary.future} · Anteriores: {summary.past}
               </p>
             </div>
@@ -130,10 +144,20 @@ export function SchedulesScreen({
             >
               Anteriores
             </Button>
+            <Button
+              type="button"
+              variant="quiet"
+              className="md:hidden"
+              icon={<Filter size={17} />}
+              onClick={() => setFiltersOpen((value) => !value)}
+            >
+              Filtros
+              <ChevronDown size={16} className={filtersOpen ? 'rotate-180 transition' : 'transition'} />
+            </Button>
           </div>
         </header>
 
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-6">
+        <div className={`${filtersOpen ? 'grid' : 'hidden'} gap-3 md:grid md:grid-cols-2 xl:grid-cols-6`}>
           <Field label="Status">
             <Select value={filters.status} onChange={(event) => setFilters({ ...filters, status: event.target.value })}>
               <option value="">Todos</option>
@@ -165,12 +189,19 @@ export function SchedulesScreen({
         </div>
       </Panel>
 
+      <div className="grid gap-4 md:grid-cols-3">
+        <StatCard label="Hoje" value={summary.today} icon={<Clock3 size={22} />} tone="teal" hint="Entregas com janela para hoje" />
+        <StatCard label="Futuros" value={summary.future} icon={<Truck size={22} />} tone="indigo" hint="Proximas janelas abertas" />
+        <StatCard label="Anteriores" value={summary.past} icon={<Package size={22} />} tone="zinc" hint="Historico no periodo atual" />
+      </div>
+
       <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
-        <Panel>
+        <Panel className="overflow-hidden">
           {loading ? (
-            <p className="p-5 text-sm font-semibold text-zinc-500">Carregando agendamentos...</p>
+            <LoadingState label="Carregando agendamentos..." />
           ) : (
-            <div className="overflow-x-auto">
+            <>
+              <div className="hidden overflow-x-auto md:block">
               <table className="w-full min-w-[920px] text-left text-sm">
                 <thead className="bg-zinc-50 text-xs uppercase text-zinc-500">
                   <tr>
@@ -185,12 +216,12 @@ export function SchedulesScreen({
                 </thead>
                 <tbody className="divide-y divide-zinc-100">
                   {schedules.map((schedule) => (
-                    <tr key={schedule.id} className="align-top">
-                      <td className="px-5 py-4 font-semibold text-zinc-700">
+                    <tr key={schedule.id} className="align-top transition hover:bg-zinc-50/80">
+                      <td className="px-5 py-4 font-bold text-zinc-700">
                         {formatDate(schedule.requested_date)}<br />
-                        <span className="text-xs text-zinc-500">{schedule.requested_time}</span>
+                        <span className="text-xs font-black text-teal-700">{schedule.requested_time}</span>
                       </td>
-                      <td className="px-5 py-4 font-bold text-zinc-950">{schedule.supplier_name}</td>
+                      <td className="px-5 py-4 font-black text-zinc-950">{schedule.supplier_name}</td>
                       <td className="px-5 py-4 text-zinc-600">{schedule.order_number}</td>
                       <td className="px-5 py-4 text-zinc-600">{schedule.cargo_type}</td>
                       <td className="px-5 py-4 text-zinc-600">{schedule.quantity_volumes}</td>
@@ -214,10 +245,24 @@ export function SchedulesScreen({
                   ))}
                 </tbody>
               </table>
+              </div>
+
+              <div className="grid gap-3 p-4 md:hidden">
+                {schedules.map((schedule) => (
+                  <ScheduleMobileCard
+                    key={schedule.id}
+                    schedule={schedule}
+                    canManage={canManage}
+                    onDetails={() => loadDetails(schedule)}
+                    onAction={setAction}
+                  />
+                ))}
+              </div>
+
               {schedules.length === 0 ? (
-                <p className="p-5 text-sm font-semibold text-zinc-500">Nenhum agendamento encontrado.</p>
+                <EmptyState title="Nenhum agendamento encontrado" description="Ajuste os filtros ou limpe a busca para ampliar o resultado." icon={<Search size={22} />} />
               ) : null}
-            </div>
+            </>
           )}
         </Panel>
 
@@ -245,6 +290,56 @@ export function SchedulesScreen({
   );
 }
 
+function ScheduleMobileCard({
+  schedule,
+  canManage,
+  onDetails,
+  onAction
+}: {
+  schedule: Schedule;
+  canManage: boolean;
+  onDetails: () => void;
+  onAction: (action: Exclude<ActionState, null>) => void;
+}) {
+  return (
+    <article className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-zinc-200">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate text-base font-black text-zinc-950">{schedule.supplier_name}</p>
+          <p className="mt-1 text-sm font-semibold text-zinc-500">Pedido {schedule.order_number}</p>
+        </div>
+        <StatusBadge status={schedule.status} />
+      </div>
+      <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
+        <InfoPill label="Data" value={`${formatDate(schedule.requested_date)} ${schedule.requested_time}`} />
+        <InfoPill label="Carga" value={schedule.cargo_type} />
+        <InfoPill label="Movimento" value={schedule.load_type} />
+        <InfoPill label="Volumes" value={schedule.quantity_volumes} />
+      </div>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Button type="button" variant="secondary" onClick={onDetails}>
+          Detalhes
+        </Button>
+        {canManage ? (
+          <>
+            <Button type="button" variant="quiet" icon={<Check size={16} />} onClick={() => onAction({ type: 'approve', schedule })}>Aprovar</Button>
+            <Button type="button" variant="quiet" icon={<RefreshCcw size={16} />} onClick={() => onAction({ type: 'reschedule', schedule })}>Remarcar</Button>
+          </>
+        ) : null}
+      </div>
+    </article>
+  );
+}
+
+function InfoPill({ label, value }: { label: string; value: string | number }) {
+  return (
+    <div className="rounded-xl bg-zinc-50 p-3 ring-1 ring-zinc-200">
+      <p className="text-[11px] font-black uppercase tracking-[0.08em] text-zinc-500">{label}</p>
+      <p className="mt-1 break-words text-sm font-bold text-zinc-800">{value}</p>
+    </div>
+  );
+}
+
 function ScheduleDetails({
   schedule,
   canManage,
@@ -257,34 +352,43 @@ function ScheduleDetails({
   if (!schedule) {
     return (
       <Panel className="p-5">
-        <p className="text-sm font-semibold text-zinc-500">Selecione um agendamento para visualizar os detalhes.</p>
+        <EmptyState
+          title="Selecione um agendamento"
+          description="Os dados operacionais, historico e acoes contextuais aparecem aqui."
+          icon={<ClipboardList size={22} />}
+        />
       </Panel>
     );
   }
 
   return (
-    <Panel className="p-5">
-      <div className="mb-4 flex items-start justify-between gap-3">
+    <Panel className="p-5 xl:sticky xl:top-6">
+      <div className="mb-5 flex items-start justify-between gap-3">
         <div>
-          <h3 className="text-lg font-bold text-zinc-950">{schedule.supplier_name}</h3>
+          <p className="text-xs font-black uppercase tracking-[0.12em] text-teal-700">Painel do agendamento</p>
+          <h3 className="mt-2 text-xl font-black text-zinc-950">{schedule.supplier_name}</h3>
           <p className="text-sm font-semibold text-zinc-500">Pedido {schedule.order_number}</p>
         </div>
         <StatusBadge status={schedule.status} />
       </div>
-      <dl className="grid gap-3 text-sm">
-        {[
-          ['Data', `${formatDate(schedule.requested_date)} ${schedule.requested_time}`],
-          ['Carga', `${schedule.cargo_type} · ${schedule.load_type}`],
-          ['Volumes', schedule.quantity_volumes],
-          ['Itens', schedule.quantity_items],
-          ['Nota fiscal', schedule.invoice_file_url],
-          ['Cliente', schedule.client_id]
-        ].map(([label, value]) => (
-          <div key={label} className="rounded-md bg-zinc-50 p-3 ring-1 ring-zinc-200">
-            <dt className="text-xs font-bold uppercase text-zinc-500">{label}</dt>
-            <dd className="mt-1 break-words font-semibold text-zinc-800">{value}</dd>
-          </div>
-        ))}
+      <div className="mb-4 rounded-2xl bg-zinc-950 p-4 text-white">
+        <p className="flex items-center gap-2 text-sm font-bold text-zinc-300">
+          <Clock3 size={16} />
+          Janela solicitada
+        </p>
+        <p className="mt-2 text-2xl font-black">{formatDate(schedule.requested_date)} as {schedule.requested_time}</p>
+      </div>
+      <dl className="grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-1">
+        <InfoBlock label="Carga" value={`${schedule.cargo_type} · ${schedule.load_type}`} />
+        <InfoBlock label="Volumes" value={schedule.quantity_volumes} />
+        <InfoBlock label="Itens" value={schedule.quantity_items} />
+        <InfoBlock label="Nota fiscal" value={schedule.invoice_file_url} />
+        <InfoBlock label="Cliente" value={schedule.client_id} />
+        {schedule.rejection_reason ? <InfoBlock label="Motivo da recusa" value={schedule.rejection_reason} /> : null}
+        {schedule.cancellation_reason ? <InfoBlock label="Motivo do cancelamento" value={schedule.cancellation_reason} /> : null}
+        {schedule.rescheduled_from_date ? (
+          <InfoBlock label="Remarcado de" value={`${formatDate(schedule.rescheduled_from_date)} ${schedule.rescheduled_from_time ?? ''}`} />
+        ) : null}
       </dl>
       {canManage ? (
         <Button type="button" variant="secondary" className="mt-4 w-full" icon={<Send size={16} />} onClick={() => onNotify(schedule)}>
@@ -293,19 +397,31 @@ function ScheduleDetails({
       ) : null}
       {schedule.histories?.length ? (
         <div className="mt-5">
-          <h4 className="mb-3 text-sm font-bold text-zinc-950">Historico</h4>
-          <div className="grid gap-2">
+          <h4 className="mb-3 text-sm font-black text-zinc-950">Timeline operacional</h4>
+          <div className="relative grid gap-3 before:absolute before:bottom-3 before:left-3 before:top-3 before:w-px before:bg-zinc-200">
             {schedule.histories.map((history) => (
-              <div key={history.id} className="rounded-md border border-zinc-200 p-3 text-sm">
-                <p className="font-bold text-zinc-800">{history.action}</p>
-                <p className="text-xs text-zinc-500">{formatDateTime(history.created_at)}</p>
-                {history.notes ? <p className="mt-1 text-zinc-600">{history.notes}</p> : null}
+              <div key={history.id} className="relative pl-8 text-sm">
+                <span className="absolute left-1 top-1.5 h-4 w-4 rounded-full bg-teal-500 ring-4 ring-teal-50" />
+                <div className="rounded-xl border border-zinc-200 bg-white p-3">
+                  <p className="font-black text-zinc-800">{history.action}</p>
+                  <p className="text-xs font-semibold text-zinc-500">{formatDateTime(history.created_at)}</p>
+                  {history.notes ? <p className="mt-1 text-zinc-600">{history.notes}</p> : null}
+                </div>
               </div>
             ))}
           </div>
         </div>
       ) : null}
     </Panel>
+  );
+}
+
+function InfoBlock({ label, value }: { label: string; value: string | number }) {
+  return (
+    <div className="rounded-xl bg-zinc-50 p-3 ring-1 ring-zinc-200">
+      <dt className="text-xs font-black uppercase tracking-[0.08em] text-zinc-500">{label}</dt>
+      <dd className="mt-1 break-words font-bold text-zinc-800">{value}</dd>
+    </div>
   );
 }
 
@@ -373,10 +489,14 @@ function ActionDialog({
   const disabled = loading || (needsReason && reason.trim().length < 3);
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-zinc-950/45 p-4">
-      <Panel className="w-full max-w-lg p-5">
-        <h3 className="text-xl font-bold text-zinc-950">{title}</h3>
-        <p className="mt-1 text-sm font-semibold text-zinc-500">Pedido {action.schedule.order_number}</p>
+    <Modal title={title} onClose={onClose}>
+        <p className="-mt-2 text-sm font-semibold text-zinc-500">Pedido {action.schedule.order_number}</p>
+        <div className="mt-4 rounded-2xl bg-zinc-50 p-4 ring-1 ring-zinc-200">
+          <p className="font-black text-zinc-950">{action.schedule.supplier_name}</p>
+          <p className="mt-1 text-sm font-semibold text-zinc-500">
+            {formatDate(action.schedule.requested_date)} as {action.schedule.requested_time}
+          </p>
+        </div>
 
         <div className="mt-5 grid gap-4">
           {action.type === 'reschedule' ? (
@@ -394,7 +514,7 @@ function ActionDialog({
               <Textarea value={reason} onChange={(event) => setReason(event.target.value)} />
             </Field>
           ) : (
-            <p className="rounded-md bg-emerald-50 p-4 text-sm font-semibold text-emerald-800 ring-1 ring-emerald-200">
+            <p className="rounded-xl bg-emerald-50 p-4 text-sm font-semibold text-emerald-800 ring-1 ring-emerald-200">
               Confirmar aprovacao deste agendamento?
             </p>
           )}
@@ -406,7 +526,6 @@ function ActionDialog({
             {loading ? 'Processando...' : 'Confirmar'}
           </Button>
         </div>
-      </Panel>
-    </div>
+    </Modal>
   );
 }
