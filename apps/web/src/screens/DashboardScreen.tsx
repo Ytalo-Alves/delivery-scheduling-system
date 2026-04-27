@@ -1,7 +1,7 @@
-import { CalendarDays, ClipboardList, Clock, PackageCheck, Truck, XCircle } from 'lucide-react';
+import { CalendarDays, Check, ClipboardList, Clock, PackageCheck, Truck, XCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { api, getApiError } from '../api';
-import { EmptyState, LoadingState, Panel, StatCard, StatusBadge } from '../components/ui';
+import { Button, EmptyState, LoadingState, Panel, StatCard, StatusBadge } from '../components/ui';
 import type { DashboardData } from '../types';
 import { formatDate } from '../utils';
 
@@ -13,17 +13,45 @@ const cards = [
   { key: 'future', label: 'Futuros', icon: ClipboardList, tone: 'slate', hint: 'Proximas agendas' }
 ] as const;
 
-export function DashboardScreen({ onError }: { onError: (message: string) => void }) {
+export function DashboardScreen({
+  onSuccess,
+  onError
+}: {
+  onSuccess: (message: string) => void;
+  onError: (message: string) => void;
+}) {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [approvingId, setApprovingId] = useState<string | null>(null);
+
+  async function loadDashboard() {
+    setLoading(true);
+    try {
+      const response = await api.get<DashboardData>('/dashboard');
+      setData(response.data);
+    } catch (error) {
+      onError(getApiError(error));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function approveSchedule(id: string) {
+    setApprovingId(id);
+    try {
+      await api.patch(`/schedules/${id}/approve`, {});
+      onSuccess('Agendamento aprovado.');
+      await loadDashboard();
+    } catch (error) {
+      onError(getApiError(error));
+    } finally {
+      setApprovingId(null);
+    }
+  }
 
   useEffect(() => {
-    api
-      .get<DashboardData>('/dashboard')
-      .then((response) => setData(response.data))
-      .catch((error) => onError(getApiError(error)))
-      .finally(() => setLoading(false));
-  }, [onError]);
+    loadDashboard();
+  }, []);
 
   if (loading) {
     return <Panel><LoadingState label="Carregando dashboard operacional..." /></Panel>;
@@ -67,6 +95,44 @@ export function DashboardScreen({ onError }: { onError: (message: string) => voi
           );
         })}
       </div>
+
+      <Panel className="overflow-hidden">
+        <header className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+          <div>
+            <h2 className="text-base font-semibold text-slate-950">Fila de aprovação</h2>
+            <p className="text-sm text-slate-500">Pedidos pendentes que podem ser liberados direto do dashboard.</p>
+          </div>
+          <Clock size={20} className="text-amber-600" />
+        </header>
+        <div className="divide-y divide-slate-100">
+          {(data?.latest_requests ?? []).filter((schedule) => schedule.status === 'PENDING').slice(0, 5).map((schedule) => (
+            <article key={schedule.id} className="grid gap-4 px-5 py-4 lg:grid-cols-[1fr_auto] lg:items-center">
+              <div className="grid gap-3 sm:grid-cols-[180px_1fr_auto] sm:items-center">
+                <div>
+                  <p className="text-sm font-medium text-slate-950">{formatDate(schedule.requested_date)}</p>
+                  <p className="mt-1 text-xs text-slate-500">{schedule.requested_time}</p>
+                </div>
+                <div>
+                  <p className="font-medium text-slate-950">{schedule.supplier_name}</p>
+                  <p className="mt-1 text-sm text-slate-500">Pedido {schedule.order_number} · {schedule.cargo_type}</p>
+                </div>
+                <StatusBadge status={schedule.status} />
+              </div>
+              <Button
+                type="button"
+                icon={<Check size={16} />}
+                loading={approvingId === schedule.id}
+                onClick={() => approveSchedule(schedule.id)}
+              >
+                Aprovar
+              </Button>
+            </article>
+          ))}
+          {(data?.latest_requests ?? []).filter((schedule) => schedule.status === 'PENDING').length === 0 ? (
+            <EmptyState title="Sem aprovacoes pendentes" description="Novas solicitacoes pendentes aparecerao nesta fila." icon={<ClipboardList size={22} />} />
+          ) : null}
+        </div>
+      </Panel>
 
       <div className="grid gap-6 xl:grid-cols-2">
         <Panel className="overflow-hidden">

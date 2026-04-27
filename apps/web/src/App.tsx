@@ -212,7 +212,7 @@ export function App() {
         </div>
 
         <div className="mx-auto max-w-[1520px] px-4 py-5 sm:px-6 lg:px-8">
-          {view === 'dashboard' ? <DashboardScreen onError={showError} /> : null}
+          {view === 'dashboard' ? <DashboardScreen onSuccess={showSuccess} onError={showError} /> : null}
           {view === 'schedules' ? (
             <SchedulesScreen role={user.role} onSuccess={showSuccess} onError={showError} />
           ) : null}
