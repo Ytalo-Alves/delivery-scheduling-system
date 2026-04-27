@@ -31,6 +31,27 @@ export function DashboardScreen({ onError }: { onError: (message: string) => voi
 
   return (
     <div className="grid gap-6">
+      <Panel className="overflow-hidden">
+        <div className="grid gap-0 lg:grid-cols-[1.5fr_1fr]">
+          <div className="p-6">
+            <p className="text-sm font-medium text-slate-500">Visao operacional</p>
+            <h2 className="mt-2 max-w-2xl text-2xl font-semibold tracking-[-0.02em] text-slate-950">
+              Priorize pendencias, acompanhe as entregas do dia e antecipe as proximas janelas.
+            </h2>
+          </div>
+          <div className="grid grid-cols-2 border-t border-slate-200 bg-slate-50 lg:border-l lg:border-t-0">
+            <div className="p-5">
+              <p className="text-sm text-slate-500">Hoje</p>
+              <strong className="mt-2 block text-3xl font-semibold tracking-[-0.03em] text-slate-950">{data?.totals.today ?? 0}</strong>
+            </div>
+            <div className="border-l border-slate-200 p-5">
+              <p className="text-sm text-slate-500">Pendentes</p>
+              <strong className="mt-2 block text-3xl font-semibold tracking-[-0.03em] text-amber-700">{data?.totals.pending ?? 0}</strong>
+            </div>
+          </div>
+        </div>
+      </Panel>
+
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {cards.map((card) => {
           const Icon = card.icon;
