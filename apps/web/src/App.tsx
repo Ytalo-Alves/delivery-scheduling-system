@@ -5,14 +5,12 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
-  PanelLeftClose,
   Truck,
   UserPlus,
   X
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { ReactNode } from 'react';
 import { api, getApiError } from './api';
 import { Button, IconButton, LoadingState, Toast } from './components/ui';
 import { CalendarScreen } from './screens/CalendarScreen';
@@ -35,12 +33,12 @@ type NavItem = {
 };
 
 const navItems: NavItem[] = [
-  { view: 'dashboard', label: 'Dashboard', description: 'Resumo operacional', icon: LayoutDashboard },
-  { view: 'schedules', label: 'Agendamentos', description: 'Fila, detalhes e aprovacoes', icon: ClipboardList },
-  { view: 'calendar', label: 'Calendario', description: 'Janelas por data', icon: CalendarDays },
+  { view: 'dashboard', label: 'Operacao', description: 'Painel geral', icon: LayoutDashboard },
+  { view: 'schedules', label: 'Fila', description: 'Decidir agendas', icon: ClipboardList },
+  { view: 'calendar', label: 'Agenda', description: 'Janelas por dia', icon: CalendarDays },
   { view: 'request', label: 'Solicitar', description: 'Nova entrega', icon: Truck, roles: ['CLIENT'] },
-  { view: 'users', label: 'Usuarios', description: 'Acessos e perfis', icon: UserPlus, roles: ['ADMIN'] },
-  { view: 'reports', label: 'Relatorios', description: 'Analises e CSV', icon: BarChart3, roles: ['ADMIN', 'USER'] }
+  { view: 'reports', label: 'Relatorios', description: 'Indicadores', icon: BarChart3, roles: ['ADMIN', 'USER'] },
+  { view: 'users', label: 'Acessos', description: 'Usuarios', icon: UserPlus, roles: ['ADMIN'] }
 ];
 
 export function App() {
@@ -80,16 +78,6 @@ export function App() {
     return navItems.filter((item) => !item.roles || item.roles.includes(user.role));
   }, [user]);
 
-  const operationNavItems = useMemo(
-    () => visibleNavItems.filter((item) => ['dashboard', 'schedules', 'calendar', 'request'].includes(item.view)),
-    [visibleNavItems]
-  );
-
-  const managementNavItems = useMemo(
-    () => visibleNavItems.filter((item) => ['users', 'reports'].includes(item.view)),
-    [visibleNavItems]
-  );
-
   useEffect(() => {
     if (!user) return;
     if (!visibleNavItems.some((item) => item.view === view)) {
@@ -111,8 +99,8 @@ export function App() {
 
   if (checkingSession) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
-        <div className="rounded-xl bg-white px-5 py-4 ring-1 ring-slate-200">
+      <main className="flex min-h-screen items-center justify-center bg-[#eef1f6] p-4">
+        <div className="rounded-3xl bg-white px-6 py-4 shadow-sm ring-1 ring-slate-200">
           <LoadingState label="Validando sessao..." />
         </div>
       </main>
@@ -129,124 +117,97 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f7f8fb] text-slate-900">
+    <div className="min-h-screen bg-[#eef1f6] text-slate-950">
       {toast ? <Toast message={toast.message} type={toast.type} /> : null}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[280px] border-r border-slate-200/80 bg-white/95 px-4 py-5 lg:flex lg:flex-col">
-        <div className="px-2">
-          <Brand />
-        </div>
 
-        <nav className="mt-8 grid gap-6">
-          <NavGroup title="Operacao">
-            {operationNavItems.map((item) => (
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-[1600px] items-center gap-4 px-4 py-3 sm:px-6 lg:px-8">
+          <Brand />
+
+          <nav className="hidden flex-1 items-center gap-1 lg:flex">
+            {visibleNavItems.map((item) => (
               <NavButton key={item.view} item={item} active={view === item.view} onClick={() => setView(item.view)} />
             ))}
-          </NavGroup>
-          {managementNavItems.length ? (
-            <NavGroup title="Gestao">
-              {managementNavItems.map((item) => (
-                <NavButton key={item.view} item={item} active={view === item.view} onClick={() => setView(item.view)} />
-              ))}
-            </NavGroup>
-          ) : null}
-        </nav>
+          </nav>
 
-        <div className="mt-auto rounded-2xl border border-slate-200 bg-slate-50 p-3">
-          <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-semibold text-white">
-              {user.name.slice(0, 2).toUpperCase()}
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-slate-950">{user.name}</p>
-              <p className="truncate text-xs text-slate-500">{roleLabel(user.role)}</p>
+          <div className="ml-auto hidden items-center gap-3 lg:flex">
+            <div className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5">
+              <p className="text-xs font-medium text-slate-500">{roleLabel(user.role)}</p>
             </div>
+            <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-2 py-1.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-950 text-xs font-semibold text-white">
+                {user.name.slice(0, 2).toUpperCase()}
+              </span>
+              <p className="max-w-36 truncate text-sm font-medium text-slate-800">{user.name}</p>
+            </div>
+            <IconButton type="button" aria-label="Sair" onClick={logout}>
+              <LogOut size={18} />
+            </IconButton>
           </div>
-          <Button type="button" variant="ghost" className="mt-3 w-full justify-start text-slate-500" icon={<LogOut size={16} />} onClick={logout}>
-            Sair
-          </Button>
-        </div>
-      </aside>
 
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
-        <div className="flex items-center justify-between">
-          <Brand compact />
-          <IconButton aria-label="Abrir menu" onClick={() => setMobileOpen((value) => !value)}>
+          <IconButton className="ml-auto lg:hidden" aria-label="Abrir menu" onClick={() => setMobileOpen((value) => !value)}>
             {mobileOpen ? <X size={20} /> : <Menu size={20} />}
           </IconButton>
         </div>
+
         {mobileOpen ? (
-          <nav className="mt-3 grid gap-1 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
-            {visibleNavItems.map((item) => (
-              <NavButton
-                key={item.view}
-                item={item}
-                active={view === item.view}
-                onClick={() => {
-                  setView(item.view);
-                  setMobileOpen(false);
-                }}
-              />
-            ))}
-            <Button type="button" variant="ghost" className="justify-start" icon={<LogOut size={17} />} onClick={logout}>
-              Sair
-            </Button>
-          </nav>
+          <div className="border-t border-slate-200 bg-white px-4 py-3 lg:hidden">
+            <nav className="grid gap-2">
+              {visibleNavItems.map((item) => (
+                <NavButton
+                  key={item.view}
+                  item={item}
+                  active={view === item.view}
+                  onClick={() => {
+                    setView(item.view);
+                    setMobileOpen(false);
+                  }}
+                />
+              ))}
+              <Button type="button" variant="ghost" className="justify-start" icon={<LogOut size={17} />} onClick={logout}>
+                Sair
+              </Button>
+            </nav>
+          </div>
         ) : null}
       </header>
 
-      <main className="lg:ml-[280px]">
-        <div className="sticky top-0 z-10 hidden border-b border-slate-200/80 bg-[#f7f8fb]/90 px-8 py-4 backdrop-blur lg:block">
-          <div className="mx-auto flex max-w-[1520px] items-center justify-between gap-4">
-            <div>
-              <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] text-slate-400">
-                <PanelLeftClose size={14} />
-                SAE / {roleLabel(user.role)}
-              </p>
-              <h1 className="mt-1 text-xl font-semibold tracking-[-0.01em] text-slate-950">{currentTitle(view)}</h1>
-            </div>
-            <div className="flex items-center gap-3 rounded-full border border-slate-200 bg-white px-3 py-2">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
-              <p className="text-sm font-medium text-slate-700">{user.name}</p>
-            </div>
+      <main className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8">
+        <div className="mb-6 grid gap-4 rounded-[28px] bg-slate-950 p-6 text-white lg:grid-cols-[1fr_auto] lg:items-end">
+          <div>
+            <p className="text-sm font-medium text-slate-400">Sistema de Agendamento de Entregas</p>
+            <h1 className="mt-2 text-3xl font-semibold tracking-[-0.04em] sm:text-4xl">{currentTitle(view)}</h1>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">{currentDescription(view)}</p>
+          </div>
+          <div className="rounded-2xl bg-white/10 px-4 py-3 ring-1 ring-white/10">
+            <p className="text-xs font-medium uppercase tracking-[0.14em] text-slate-400">Sessao</p>
+            <p className="mt-1 text-sm font-semibold">{user.name}</p>
           </div>
         </div>
 
-        <div className="mx-auto max-w-[1520px] px-4 py-5 sm:px-6 lg:px-8">
-          {view === 'dashboard' ? <DashboardScreen onSuccess={showSuccess} onError={showError} /> : null}
-          {view === 'schedules' ? (
-            <SchedulesScreen role={user.role} onSuccess={showSuccess} onError={showError} />
-          ) : null}
-          {view === 'calendar' ? <CalendarScreen onError={showError} /> : null}
-          {view === 'request' ? <ScheduleRequestScreen onSuccess={showSuccess} onError={showError} /> : null}
-          {view === 'users' ? <UsersScreen onSuccess={showSuccess} onError={showError} /> : null}
-          {view === 'reports' ? <ReportsScreen onSuccess={showSuccess} onError={showError} /> : null}
-        </div>
+        {view === 'dashboard' ? <DashboardScreen onSuccess={showSuccess} onError={showError} /> : null}
+        {view === 'schedules' ? (
+          <SchedulesScreen role={user.role} onSuccess={showSuccess} onError={showError} />
+        ) : null}
+        {view === 'calendar' ? <CalendarScreen onError={showError} /> : null}
+        {view === 'request' ? <ScheduleRequestScreen onSuccess={showSuccess} onError={showError} /> : null}
+        {view === 'users' ? <UsersScreen onSuccess={showSuccess} onError={showError} /> : null}
+        {view === 'reports' ? <ReportsScreen onSuccess={showSuccess} onError={showError} /> : null}
       </main>
     </div>
   );
 }
 
-function Brand({ compact = false }: { compact?: boolean }) {
+function Brand() {
   return (
     <div className="flex items-center gap-3">
-      <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-950 text-white">
+      <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-950 text-white">
         <Truck size={22} />
       </span>
-      {!compact ? (
-        <div>
-          <p className="text-sm font-semibold tracking-[-0.01em] text-slate-950">Agendamento</p>
-          <p className="text-xs text-slate-500">Sistema de entregas</p>
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-function NavGroup({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div>
-      <p className="px-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">{title}</p>
-      <div className="mt-2 grid gap-1">{children}</div>
+      <div className="hidden sm:block">
+        <p className="text-sm font-semibold tracking-[-0.01em] text-slate-950">DockFlow</p>
+        <p className="text-xs text-slate-500">Agenda de entregas</p>
+      </div>
     </div>
   );
 }
@@ -257,14 +218,16 @@ function NavButton({ item, active, onClick }: { item: NavItem; active: boolean; 
     <button
       type="button"
       onClick={onClick}
-      className={`group relative grid min-h-12 grid-cols-[20px_1fr] items-center gap-3 rounded-xl px-3 text-left transition focus:outline-none focus:ring-4 focus:ring-blue-100 ${
-        active ? 'bg-slate-950 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'
+      className={`grid min-h-14 grid-cols-[18px_1fr] items-center gap-3 rounded-2xl px-3 text-left transition focus:outline-none focus:ring-4 focus:ring-slate-200 ${
+        active ? 'bg-slate-950 text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'
       }`}
     >
-      <Icon size={18} className={active ? 'text-white' : 'text-slate-400 group-hover:text-slate-700'} />
+      <Icon size={18} className={active ? 'text-white' : 'text-slate-400'} />
       <span>
         <span className="block text-sm font-semibold">{item.label}</span>
-        <span className={active ? 'block text-xs text-slate-300' : 'block text-xs text-slate-400'}>{item.description}</span>
+        <span className={active ? 'block text-xs text-slate-300' : 'block text-xs text-slate-400'}>
+          {item.description}
+        </span>
       </span>
     </button>
   );
@@ -272,14 +235,26 @@ function NavButton({ item, active, onClick }: { item: NavItem; active: boolean; 
 
 function currentTitle(view: View) {
   const titles: Record<View, string> = {
-    dashboard: 'Dashboard',
-    schedules: 'Agendamentos',
-    calendar: 'Calendario',
-    request: 'Solicitar agendamento',
-    users: 'Usuarios',
+    dashboard: 'Cockpit operacional',
+    schedules: 'Fila de agendamentos',
+    calendar: 'Mapa de agenda',
+    request: 'Nova solicitacao',
+    users: 'Controle de acessos',
     reports: 'Relatorios'
   };
   return titles[view];
+}
+
+function currentDescription(view: View) {
+  const descriptions: Record<View, string> = {
+    dashboard: 'Acompanhe pendencias, entregas de hoje e proximas janelas de recebimento em uma tela de comando.',
+    schedules: 'Analise pedidos, aprove, recuse, remarquem ou cancele entregas em um fluxo unico de decisao.',
+    calendar: 'Veja a carga operacional distribuida por dia e horario.',
+    request: 'Registre uma nova entrega com pedido, carga, janela e documento fiscal.',
+    users: 'Gerencie perfis, status de usuario e acessos administrativos.',
+    reports: 'Gere indicadores e exporte dados operacionais de agendamento.'
+  };
+  return descriptions[view];
 }
 
 function roleLabel(role: Role) {
