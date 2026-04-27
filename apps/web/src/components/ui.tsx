@@ -172,26 +172,26 @@ export function StatCard({
   hint?: string;
 }) {
   const tones = {
-    blue: 'bg-blue-50 text-blue-600 ring-blue-100',
-    amber: 'bg-amber-50 text-amber-600 ring-amber-100',
-    green: 'bg-green-50 text-green-600 ring-green-100',
-    red: 'bg-red-50 text-red-600 ring-red-100',
-    slate: 'bg-slate-100 text-slate-600 ring-slate-200'
+    blue: 'bg-indigo-500/15 text-indigo-300 ring-indigo-400/20',
+    amber: 'bg-amber-500/15 text-amber-300 ring-amber-400/20',
+    green: 'bg-emerald-500/15 text-emerald-300 ring-emerald-400/20',
+    red: 'bg-rose-500/15 text-rose-300 ring-rose-400/20',
+    slate: 'bg-slate-700/60 text-slate-300 ring-white/10'
   };
 
   return (
-    <Panel className="p-5">
+    <section className="rounded-2xl border border-white/10 bg-[#111827] p-5 shadow-2xl shadow-black/10">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-[13px] font-medium text-slate-500">{label}</p>
-          <strong className="mt-2 block text-3xl font-semibold tracking-[-0.03em] text-slate-950">{value}</strong>
+          <p className="text-[13px] font-medium text-slate-400">{label}</p>
+          <strong className="mt-2 block text-3xl font-semibold tracking-[-0.03em] text-white">{value}</strong>
           {hint ? <p className="mt-1 text-[13px] text-slate-500">{hint}</p> : null}
         </div>
         <span className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ring-1 ${tones[tone]}`}>
           {icon}
         </span>
       </div>
-    </Panel>
+    </section>
   );
 }
 

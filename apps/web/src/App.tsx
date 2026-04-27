@@ -117,10 +117,10 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f5f7fb] text-slate-950">
+    <div className="min-h-screen bg-[#090d1a] text-slate-100">
       {toast ? <Toast message={toast.message} type={toast.type} /> : null}
 
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0f172a]/92 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1600px] items-center gap-4 px-4 py-3 sm:px-6 lg:px-8">
           <Brand />
 
@@ -131,14 +131,14 @@ export function App() {
           </nav>
 
           <div className="ml-auto hidden items-center gap-3 lg:flex">
-            <div className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5">
-              <p className="text-xs font-medium text-slate-500">{roleLabel(user.role)}</p>
+            <div className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5">
+              <p className="text-xs font-medium text-slate-300">{roleLabel(user.role)}</p>
             </div>
-            <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-2 py-1.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-950 text-xs font-semibold text-white">
+            <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-2 py-1.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-500 text-xs font-semibold text-white">
                 {user.name.slice(0, 2).toUpperCase()}
               </span>
-              <p className="max-w-36 truncate text-sm font-medium text-slate-800">{user.name}</p>
+              <p className="max-w-36 truncate text-sm font-medium text-slate-200">{user.name}</p>
             </div>
             <IconButton type="button" aria-label="Sair" onClick={logout}>
               <LogOut size={18} />
@@ -151,7 +151,7 @@ export function App() {
         </div>
 
         {mobileOpen ? (
-          <div className="border-t border-slate-200 bg-white px-4 py-3 lg:hidden">
+          <div className="border-t border-white/10 bg-[#0f172a] px-4 py-3 lg:hidden">
             <nav className="grid gap-2">
               {visibleNavItems.map((item) => (
                 <NavButton
@@ -173,17 +173,19 @@ export function App() {
       </header>
 
       <main className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8">
-        <div className="mb-6 grid gap-4 rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm shadow-slate-200/40 lg:grid-cols-[1fr_auto] lg:items-end">
+        {view !== 'dashboard' ? (
+        <div className="mb-6 grid gap-4 rounded-[28px] border border-white/10 bg-[#111827] p-6 shadow-2xl shadow-black/20 lg:grid-cols-[1fr_auto] lg:items-end">
           <div>
-            <p className="text-sm font-medium text-indigo-600">Sistema de Agendamento de Entregas</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-4xl">{currentTitle(view)}</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">{currentDescription(view)}</p>
+            <p className="text-sm font-medium text-indigo-300">Sistema de Agendamento de Entregas</p>
+            <h1 className="mt-2 text-3xl font-semibold tracking-[-0.04em] text-white sm:text-4xl">{currentTitle(view)}</h1>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">{currentDescription(view)}</p>
           </div>
-          <div className="rounded-2xl bg-slate-50 px-4 py-3 ring-1 ring-slate-200">
-            <p className="text-xs font-medium uppercase tracking-[0.14em] text-slate-400">Sessao</p>
-            <p className="mt-1 text-sm font-semibold text-slate-800">{user.name}</p>
+          <div className="rounded-2xl bg-white/5 px-4 py-3 ring-1 ring-white/10">
+            <p className="text-xs font-medium uppercase tracking-[0.14em] text-slate-500">Sessao</p>
+            <p className="mt-1 text-sm font-semibold text-slate-200">{user.name}</p>
           </div>
         </div>
+        ) : null}
 
         {view === 'dashboard' ? <DashboardScreen onSuccess={showSuccess} onError={showError} /> : null}
         {view === 'schedules' ? (
@@ -201,12 +203,12 @@ export function App() {
 function Brand() {
   return (
     <div className="flex items-center gap-3">
-      <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-950 text-white">
+      <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-500 text-white">
         <Truck size={22} />
       </span>
       <div className="hidden sm:block">
-        <p className="text-sm font-semibold tracking-[-0.01em] text-slate-950">DockFlow</p>
-        <p className="text-xs text-slate-500">Agenda de entregas</p>
+        <p className="text-sm font-semibold tracking-[-0.01em] text-white">DockFlow</p>
+        <p className="text-xs text-slate-400">Agenda de entregas</p>
       </div>
     </div>
   );
@@ -219,13 +221,13 @@ function NavButton({ item, active, onClick }: { item: NavItem; active: boolean; 
       type="button"
       onClick={onClick}
       className={`grid min-h-14 grid-cols-[18px_1fr] items-center gap-3 rounded-2xl px-3 text-left transition focus:outline-none focus:ring-4 focus:ring-slate-200 ${
-        active ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'
+        active ? 'bg-indigo-500 text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white'
       }`}
     >
-      <Icon size={18} className={active ? 'text-white' : 'text-slate-400'} />
+      <Icon size={18} className={active ? 'text-white' : 'text-slate-500'} />
       <span>
         <span className="block text-sm font-semibold">{item.label}</span>
-        <span className={active ? 'block text-xs text-indigo-100' : 'block text-xs text-slate-400'}>
+        <span className={active ? 'block text-xs text-indigo-100' : 'block text-xs text-slate-500'}>
           {item.description}
         </span>
       </span>
