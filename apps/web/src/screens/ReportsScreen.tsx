@@ -1,9 +1,9 @@
 import { BarChart3, Download, Filter, Package, TrendingUp } from 'lucide-react';
 import { useState } from 'react';
 import { api, getApiError } from '../api';
-import { Button, Field, Input, Panel, Select, StatCard } from '../components/ui';
+import { Button, EmptyState, Field, Input, LoadingState, Panel, Select, StatCard, StatusBadge } from '../components/ui';
 import type { ReportData } from '../types';
-import { statusOptions } from '../utils';
+import { formatDate, statusOptions } from '../utils';
 
 type ReportFilters = {
   start_date: string;
@@ -79,12 +79,12 @@ export function ReportsScreen({
       <Panel className="p-5">
         <header className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-3">
-          <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-teal-50 text-teal-700 ring-1 ring-teal-100">
+          <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-blue-600 ring-1 ring-blue-100">
             <Filter size={22} />
           </span>
           <div>
-            <h2 className="text-xl font-black text-zinc-950">Relatorios</h2>
-            <p className="text-sm font-semibold text-zinc-500">Analise por periodo, fornecedor, status e carga.</p>
+            <h2 className="text-base font-semibold text-slate-950">Filtros do relatorio</h2>
+            <p className="text-sm text-slate-500">Analise por periodo, fornecedor, status e carga.</p>
           </div>
           </div>
           <Button type="button" variant="secondary" onClick={exportCsv} icon={<Download size={18} />}>
@@ -139,18 +139,60 @@ export function ReportsScreen({
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
-          { label: 'Total', value: totals?.total ?? 0, tone: 'teal' as const, icon: <TrendingUp size={22} /> },
-          { label: 'Aprovados', value: totals?.approved ?? 0, tone: 'emerald' as const, icon: <BarChart3 size={22} /> },
-          { label: 'Recusados', value: totals?.rejected ?? 0, tone: 'rose' as const, icon: <BarChart3 size={22} /> },
-          { label: 'Cancelados', value: totals?.canceled ?? 0, tone: 'zinc' as const, icon: <BarChart3 size={22} /> },
-          { label: 'Remarcados', value: totals?.rescheduled ?? 0, tone: 'sky' as const, icon: <BarChart3 size={22} /> },
+          { label: 'Total', value: totals?.total ?? 0, tone: 'blue' as const, icon: <TrendingUp size={22} /> },
+          { label: 'Aprovados', value: totals?.approved ?? 0, tone: 'green' as const, icon: <BarChart3 size={22} /> },
+          { label: 'Recusados', value: totals?.rejected ?? 0, tone: 'red' as const, icon: <BarChart3 size={22} /> },
+          { label: 'Cancelados', value: totals?.canceled ?? 0, tone: 'slate' as const, icon: <BarChart3 size={22} /> },
+          { label: 'Remarcados', value: totals?.rescheduled ?? 0, tone: 'blue' as const, icon: <BarChart3 size={22} /> },
           { label: 'Pendentes', value: totals?.pending ?? 0, tone: 'amber' as const, icon: <BarChart3 size={22} /> },
-          { label: 'Volumes', value: totals?.quantity_volumes ?? 0, tone: 'indigo' as const, icon: <Package size={22} /> },
-          { label: 'Itens', value: totals?.quantity_items ?? 0, tone: 'zinc' as const, icon: <Package size={22} /> }
+          { label: 'Volumes', value: totals?.quantity_volumes ?? 0, tone: 'slate' as const, icon: <Package size={22} /> },
+          { label: 'Itens', value: totals?.quantity_items ?? 0, tone: 'slate' as const, icon: <Package size={22} /> }
         ].map((item) => (
           <StatCard key={item.label} label={item.label} value={item.value} tone={item.tone} icon={item.icon} />
         ))}
       </div>
+
+      <Panel className="overflow-hidden">
+        <header className="border-b border-slate-200 px-5 py-4">
+          <h2 className="text-base font-semibold text-slate-950">Resultados</h2>
+          <p className="text-sm text-slate-500">Agendamentos retornados pelo relatorio.</p>
+        </header>
+        {loading ? (
+          <LoadingState label="Gerando relatorio..." />
+        ) : report?.items?.length ? (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[860px] text-left text-sm">
+              <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+                <tr>
+                  <th className="px-5 py-3">Data</th>
+                  <th className="px-5 py-3">Fornecedor</th>
+                  <th className="px-5 py-3">Pedido</th>
+                  <th className="px-5 py-3">Carga</th>
+                  <th className="px-5 py-3">Volumes</th>
+                  <th className="px-5 py-3">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {report.items.map((schedule) => (
+                  <tr key={schedule.id} className="hover:bg-slate-50">
+                    <td className="px-5 py-4 font-medium text-slate-700">
+                      {formatDate(schedule.requested_date)}<br />
+                      <span className="text-xs text-slate-500">{schedule.requested_time}</span>
+                    </td>
+                    <td className="px-5 py-4 font-medium text-slate-950">{schedule.supplier_name}</td>
+                    <td className="px-5 py-4 text-slate-600">{schedule.order_number}</td>
+                    <td className="px-5 py-4 text-slate-600">{schedule.cargo_type}</td>
+                    <td className="px-5 py-4 text-slate-600">{schedule.quantity_volumes}</td>
+                    <td className="px-5 py-4"><StatusBadge status={schedule.status} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <EmptyState title="Nenhum resultado gerado" description="Use os filtros acima para gerar um relatorio." icon={<BarChart3 size={22} />} />
+        )}
+      </Panel>
     </div>
   );
 }

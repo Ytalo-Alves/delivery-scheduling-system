@@ -78,12 +78,12 @@ export function UsersScreen({
     <div className="grid gap-6 xl:grid-cols-[420px_1fr]">
       <Panel className="p-5">
         <header className="mb-5 flex items-center gap-3">
-          <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-teal-50 text-teal-700 ring-1 ring-teal-100">
+          <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-blue-600 ring-1 ring-blue-100">
             <UserPlus size={22} />
           </span>
           <div>
-            <h2 className="text-xl font-black text-zinc-950">Novo usuario</h2>
-            <p className="text-sm font-semibold text-zinc-500">Perfis seguem as permissoes existentes.</p>
+            <h2 className="text-base font-semibold text-slate-950">Novo usuario</h2>
+            <p className="text-sm text-slate-500">Perfis seguem as permissoes existentes.</p>
           </div>
         </header>
         <form className="grid gap-4" onSubmit={handleSubmit(submit)}>
@@ -108,13 +108,13 @@ export function UsersScreen({
       </Panel>
 
       <Panel className="overflow-hidden">
-        <header className="flex items-center gap-3 border-b border-zinc-200 px-5 py-4">
-          <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-zinc-100 text-zinc-700 ring-1 ring-zinc-200">
+        <header className="flex items-center gap-3 border-b border-slate-200 px-5 py-4">
+          <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-slate-600 ring-1 ring-slate-200">
             <Users size={21} />
           </span>
           <div>
-            <h2 className="text-xl font-black text-zinc-950">Usuarios</h2>
-            <p className="text-sm font-semibold text-zinc-500">Cadastro, status e perfil de acesso.</p>
+            <h2 className="text-base font-semibold text-slate-950">Usuarios</h2>
+            <p className="text-sm text-slate-500">Cadastro, status e perfil de acesso.</p>
           </div>
         </header>
         {loading ? (
@@ -123,7 +123,7 @@ export function UsersScreen({
           <>
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[680px] text-left text-sm">
-              <thead className="bg-zinc-50 text-xs uppercase text-zinc-500">
+              <thead className="bg-slate-50 text-xs uppercase text-slate-500">
                 <tr>
                   <th className="px-5 py-3">Nome</th>
                   <th className="px-5 py-3">Email</th>
@@ -132,14 +132,16 @@ export function UsersScreen({
                   <th className="px-5 py-3 text-right">Acoes</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-100">
+              <tbody className="divide-y divide-slate-100">
                 {users.map((user) => (
-                  <tr key={user.id} className="transition hover:bg-zinc-50">
-                    <td className="px-5 py-4 font-black text-zinc-950">{user.name}</td>
-                    <td className="px-5 py-4 text-zinc-600">{user.email}</td>
-                    <td className="px-5 py-4 font-semibold text-zinc-700">{user.role}</td>
+                  <tr key={user.id} className="transition hover:bg-slate-50">
+                    <td className="px-5 py-4 font-medium text-slate-950">{user.name}</td>
+                    <td className="px-5 py-4 text-slate-600">{user.email}</td>
                     <td className="px-5 py-4">
-                      <span className={`rounded-full px-2.5 py-1 text-xs font-black ring-1 ${user.is_active ? 'bg-emerald-50 text-emerald-800 ring-emerald-200' : 'bg-zinc-100 text-zinc-700 ring-zinc-200'}`}>
+                      <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700 ring-1 ring-blue-200">{user.role}</span>
+                    </td>
+                    <td className="px-5 py-4">
+                      <span className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 ${user.is_active ? 'bg-green-50 text-green-700 ring-green-200' : 'bg-slate-100 text-slate-700 ring-slate-200'}`}>
                         {user.is_active ? 'Ativo' : 'Inativo'}
                       </span>
                     </td>
@@ -161,17 +163,17 @@ export function UsersScreen({
           </div>
           <div className="grid gap-3 p-4 md:hidden">
             {users.map((user) => (
-              <article key={user.id} className="rounded-2xl bg-white p-4 ring-1 ring-zinc-200">
+              <article key={user.id} className="rounded-xl bg-white p-4 ring-1 ring-slate-200">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate font-black text-zinc-950">{user.name}</p>
-                    <p className="mt-1 break-words text-sm font-semibold text-zinc-500">{user.email}</p>
+                    <p className="truncate font-semibold text-slate-950">{user.name}</p>
+                    <p className="mt-1 break-words text-sm text-slate-500">{user.email}</p>
                   </div>
-                  <span className={`rounded-full px-2.5 py-1 text-xs font-black ring-1 ${user.is_active ? 'bg-emerald-50 text-emerald-800 ring-emerald-200' : 'bg-zinc-100 text-zinc-700 ring-zinc-200'}`}>
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 ${user.is_active ? 'bg-green-50 text-green-700 ring-green-200' : 'bg-slate-100 text-slate-700 ring-slate-200'}`}>
                     {user.is_active ? 'Ativo' : 'Inativo'}
                   </span>
                 </div>
-                <p className="mt-3 text-sm font-bold text-zinc-700">Perfil: {user.role}</p>
+                <p className="mt-3 text-sm font-medium text-slate-700">Perfil: {user.role}</p>
                 <Button type="button" variant="secondary" className="mt-4 w-full" disabled={!user.is_active} icon={<Power size={16} />} onClick={() => setDeactivating(user)}>
                   Desativar
                 </Button>
@@ -184,8 +186,8 @@ export function UsersScreen({
       </Panel>
       {deactivating ? (
         <Modal title="Desativar usuario" onClose={() => setDeactivating(null)}>
-          <p className="text-sm font-semibold text-zinc-600">
-            Confirmar desativacao de <strong className="text-zinc-950">{deactivating.name}</strong>?
+          <p className="text-sm text-slate-600">
+            Confirmar desativacao de <strong className="font-semibold text-slate-950">{deactivating.name}</strong>?
           </p>
           <div className="mt-5 flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => setDeactivating(null)}>Voltar</Button>

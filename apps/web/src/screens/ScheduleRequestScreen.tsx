@@ -63,18 +63,18 @@ export function ScheduleRequestScreen({
     <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
       <Panel className="p-5">
       <header className="mb-6 flex items-center gap-3">
-        <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-teal-50 text-teal-700 ring-1 ring-teal-100">
+        <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-blue-600 ring-1 ring-blue-100">
           <FileText size={22} />
         </span>
         <div>
-          <h2 className="text-xl font-black text-zinc-950">Solicitar agendamento</h2>
-          <p className="text-sm font-semibold text-zinc-500">A solicitacao sera registrada como pendente.</p>
+          <h2 className="text-lg font-semibold text-slate-950">Solicitar agendamento</h2>
+          <p className="text-sm text-slate-500">A solicitacao sera registrada como pendente.</p>
         </div>
       </header>
 
       <form className="grid gap-5" onSubmit={handleSubmit(submit)}>
-        <section className="grid gap-4 rounded-2xl bg-zinc-50 p-4 ring-1 ring-zinc-200 lg:grid-cols-2">
-          <SectionTitle icon={<PackageCheck size={18} />} title="Pedido e carga" />
+        <section className="grid gap-4 rounded-xl border border-slate-200 bg-white p-4 lg:grid-cols-2">
+          <SectionTitle icon={<PackageCheck size={18} />} title="Dados do fornecedor e pedido" />
           <Field label="Fornecedor" error={errors.supplier_name?.message}>
             <Input placeholder="Nome do fornecedor" {...register('supplier_name')} />
           </Field>
@@ -92,8 +92,8 @@ export function ScheduleRequestScreen({
           </Field>
         </section>
 
-        <section className="grid gap-4 rounded-2xl bg-white p-4 ring-1 ring-zinc-200 lg:grid-cols-2">
-          <SectionTitle icon={<CalendarClock size={18} />} title="Janela e volume" />
+        <section className="grid gap-4 rounded-xl border border-slate-200 bg-white p-4 lg:grid-cols-2">
+          <SectionTitle icon={<CalendarClock size={18} />} title="Carga, data e horario" />
           <Field label="Data solicitada" error={errors.requested_date?.message}>
             <Input type="date" {...register('requested_date')} />
           </Field>
@@ -108,13 +108,13 @@ export function ScheduleRequestScreen({
           </Field>
         </section>
 
-        <section className="grid gap-4 rounded-2xl bg-zinc-50 p-4 ring-1 ring-zinc-200">
+        <section className="grid gap-4 rounded-xl border border-slate-200 bg-white p-4">
           <SectionTitle icon={<UploadCloud size={18} />} title="Nota fiscal e observacoes" />
           <Field label="Nota fiscal" error={errors.invoice_file_url?.message}>
-            <div className="relative rounded-2xl border border-dashed border-zinc-300 bg-white p-5 text-center transition hover:border-teal-400 hover:bg-teal-50/40">
-              <UploadCloud className="mx-auto text-teal-700" size={30} />
-              <p className="mt-2 text-sm font-black text-zinc-900">{fileName || 'Selecionar arquivo da nota fiscal'}</p>
-              <p className="mt-1 text-xs font-semibold text-zinc-500">PDF, XML, JPG ou PNG</p>
+            <div className="relative rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-center transition hover:border-blue-400 hover:bg-blue-50/40">
+              <UploadCloud className="mx-auto text-blue-600" size={26} />
+              <p className="mt-2 text-sm font-medium text-slate-900">{fileName || 'Selecionar arquivo da nota fiscal'}</p>
+              <p className="mt-1 text-xs text-slate-500">PDF, XML, JPG ou PNG</p>
               <Input
                 className="absolute inset-0 h-full cursor-pointer opacity-0"
                 type="file"
@@ -143,8 +143,8 @@ export function ScheduleRequestScreen({
       </Panel>
 
       <Panel className="p-5 xl:sticky xl:top-6 xl:self-start">
-        <p className="text-xs font-black uppercase tracking-[0.12em] text-teal-700">Revisao</p>
-        <h3 className="mt-2 text-xl font-black text-zinc-950">Resumo antes do envio</h3>
+        <p className="text-xs font-medium uppercase tracking-[0.12em] text-blue-600">Revisao</p>
+        <h3 className="mt-2 text-lg font-semibold text-slate-950">Resumo antes do envio</h3>
         <div className="mt-5 grid gap-3">
           <ReviewItem label="Status inicial" value={<StatusBadge status="PENDING" />} />
           <ReviewItem label="Fornecedor" value={preview.supplier_name || '-'} />
@@ -161,17 +161,17 @@ export function ScheduleRequestScreen({
 function SectionTitle({ icon, title }: { icon: ReactNode; title: string }) {
   return (
     <div className="flex items-center gap-2 lg:col-span-2">
-      <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-950 text-white">{icon}</span>
-      <h3 className="text-sm font-black uppercase tracking-[0.1em] text-zinc-700">{title}</h3>
+      <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600 ring-1 ring-blue-100">{icon}</span>
+      <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
     </div>
   );
 }
 
 function ReviewItem({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="rounded-xl bg-zinc-50 p-3 ring-1 ring-zinc-200">
-      <p className="text-xs font-black uppercase tracking-[0.08em] text-zinc-500">{label}</p>
-      <div className="mt-1 break-words text-sm font-bold text-zinc-900">{value}</div>
+    <div className="rounded-lg bg-slate-50 p-3 ring-1 ring-slate-200">
+      <p className="text-xs font-medium uppercase tracking-[0.08em] text-slate-500">{label}</p>
+      <div className="mt-1 break-words text-sm font-medium text-slate-900">{value}</div>
     </div>
   );
 }

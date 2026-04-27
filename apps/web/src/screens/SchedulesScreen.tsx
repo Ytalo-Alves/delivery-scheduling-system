@@ -4,17 +4,15 @@ import {
   ClipboardList,
   Clock3,
   Filter,
-  Package,
   RefreshCcw,
   Search,
   Send,
-  Truck,
   X,
   XCircle
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { api, getApiError } from '../api';
-import { Button, EmptyState, Field, Input, LoadingState, Modal, Panel, Select, StatCard, StatusBadge, Textarea } from '../components/ui';
+import { Button, EmptyState, Field, Input, LoadingState, Modal, Panel, Select, StatusBadge, Textarea } from '../components/ui';
 import type { Role, Schedule } from '../types';
 import { canManageSchedules, formatDate, formatDateTime, statusOptions } from '../utils';
 
@@ -112,12 +110,12 @@ export function SchedulesScreen({
       <Panel className="p-5">
         <header className="mb-5 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex items-center gap-3">
-            <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-teal-50 text-teal-700 ring-1 ring-teal-100">
+            <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-blue-600 ring-1 ring-blue-100">
               <ClipboardList size={22} />
             </span>
             <div>
-              <h2 className="text-xl font-black text-zinc-950">Central de agendamentos</h2>
-              <p className="text-sm font-semibold text-zinc-500">
+              <h2 className="text-base font-semibold text-slate-950">Filtros</h2>
+              <p className="text-sm text-slate-500">
                 Hoje: {summary.today} · Futuros: {summary.future} · Anteriores: {summary.past}
               </p>
             </div>
@@ -189,12 +187,6 @@ export function SchedulesScreen({
         </div>
       </Panel>
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <StatCard label="Hoje" value={summary.today} icon={<Clock3 size={22} />} tone="teal" hint="Entregas com janela para hoje" />
-        <StatCard label="Futuros" value={summary.future} icon={<Truck size={22} />} tone="indigo" hint="Proximas janelas abertas" />
-        <StatCard label="Anteriores" value={summary.past} icon={<Package size={22} />} tone="zinc" hint="Historico no periodo atual" />
-      </div>
-
       <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
         <Panel className="overflow-hidden">
           {loading ? (
@@ -203,7 +195,7 @@ export function SchedulesScreen({
             <>
               <div className="hidden overflow-x-auto md:block">
               <table className="w-full min-w-[920px] text-left text-sm">
-                <thead className="bg-zinc-50 text-xs uppercase text-zinc-500">
+                <thead className="bg-slate-50 text-xs uppercase text-slate-500">
                   <tr>
                     <th className="px-5 py-3">Data</th>
                     <th className="px-5 py-3">Fornecedor</th>
@@ -214,17 +206,17 @@ export function SchedulesScreen({
                     <th className="px-5 py-3 text-right">Acoes</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-100">
+                <tbody className="divide-y divide-slate-100">
                   {schedules.map((schedule) => (
-                    <tr key={schedule.id} className="align-top transition hover:bg-zinc-50/80">
-                      <td className="px-5 py-4 font-bold text-zinc-700">
+                    <tr key={schedule.id} className="align-top transition hover:bg-slate-50">
+                      <td className="px-5 py-4 font-medium text-slate-700">
                         {formatDate(schedule.requested_date)}<br />
-                        <span className="text-xs font-black text-teal-700">{schedule.requested_time}</span>
+                        <span className="text-xs font-medium text-blue-600">{schedule.requested_time}</span>
                       </td>
-                      <td className="px-5 py-4 font-black text-zinc-950">{schedule.supplier_name}</td>
-                      <td className="px-5 py-4 text-zinc-600">{schedule.order_number}</td>
-                      <td className="px-5 py-4 text-zinc-600">{schedule.cargo_type}</td>
-                      <td className="px-5 py-4 text-zinc-600">{schedule.quantity_volumes}</td>
+                      <td className="px-5 py-4 font-medium text-slate-950">{schedule.supplier_name}</td>
+                      <td className="px-5 py-4 text-slate-600">{schedule.order_number}</td>
+                      <td className="px-5 py-4 text-slate-600">{schedule.cargo_type}</td>
+                      <td className="px-5 py-4 text-slate-600">{schedule.quantity_volumes}</td>
                       <td className="px-5 py-4"><StatusBadge status={schedule.status} /></td>
                       <td className="px-5 py-4">
                         <div className="flex flex-wrap justify-end gap-2">
@@ -302,11 +294,11 @@ function ScheduleMobileCard({
   onAction: (action: Exclude<ActionState, null>) => void;
 }) {
   return (
-    <article className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-zinc-200">
+    <article className="rounded-xl bg-white p-4 ring-1 ring-slate-200">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-base font-black text-zinc-950">{schedule.supplier_name}</p>
-          <p className="mt-1 text-sm font-semibold text-zinc-500">Pedido {schedule.order_number}</p>
+          <p className="truncate text-base font-semibold text-slate-950">{schedule.supplier_name}</p>
+          <p className="mt-1 text-sm text-slate-500">Pedido {schedule.order_number}</p>
         </div>
         <StatusBadge status={schedule.status} />
       </div>
@@ -333,9 +325,9 @@ function ScheduleMobileCard({
 
 function InfoPill({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded-xl bg-zinc-50 p-3 ring-1 ring-zinc-200">
-      <p className="text-[11px] font-black uppercase tracking-[0.08em] text-zinc-500">{label}</p>
-      <p className="mt-1 break-words text-sm font-bold text-zinc-800">{value}</p>
+    <div className="rounded-lg bg-slate-50 p-3 ring-1 ring-slate-200">
+      <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-slate-500">{label}</p>
+      <p className="mt-1 break-words text-sm font-medium text-slate-800">{value}</p>
     </div>
   );
 }
@@ -365,18 +357,18 @@ function ScheduleDetails({
     <Panel className="p-5 xl:sticky xl:top-6">
       <div className="mb-5 flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-black uppercase tracking-[0.12em] text-teal-700">Painel do agendamento</p>
-          <h3 className="mt-2 text-xl font-black text-zinc-950">{schedule.supplier_name}</h3>
-          <p className="text-sm font-semibold text-zinc-500">Pedido {schedule.order_number}</p>
+          <p className="text-xs font-medium uppercase tracking-[0.12em] text-blue-600">Detalhes do agendamento</p>
+          <h3 className="mt-2 text-lg font-semibold text-slate-950">{schedule.supplier_name}</h3>
+          <p className="text-sm text-slate-500">Pedido {schedule.order_number}</p>
         </div>
         <StatusBadge status={schedule.status} />
       </div>
-      <div className="mb-4 rounded-2xl bg-zinc-950 p-4 text-white">
-        <p className="flex items-center gap-2 text-sm font-bold text-zinc-300">
+      <div className="mb-4 rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200">
+        <p className="flex items-center gap-2 text-sm font-medium text-slate-500">
           <Clock3 size={16} />
           Janela solicitada
         </p>
-        <p className="mt-2 text-2xl font-black">{formatDate(schedule.requested_date)} as {schedule.requested_time}</p>
+        <p className="mt-2 text-xl font-semibold text-slate-950">{formatDate(schedule.requested_date)} as {schedule.requested_time}</p>
       </div>
       <dl className="grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-1">
         <InfoBlock label="Carga" value={`${schedule.cargo_type} · ${schedule.load_type}`} />
@@ -397,15 +389,15 @@ function ScheduleDetails({
       ) : null}
       {schedule.histories?.length ? (
         <div className="mt-5">
-          <h4 className="mb-3 text-sm font-black text-zinc-950">Timeline operacional</h4>
-          <div className="relative grid gap-3 before:absolute before:bottom-3 before:left-3 before:top-3 before:w-px before:bg-zinc-200">
+          <h4 className="mb-3 text-sm font-semibold text-slate-950">Historico</h4>
+          <div className="relative grid gap-3 before:absolute before:bottom-3 before:left-3 before:top-3 before:w-px before:bg-slate-200">
             {schedule.histories.map((history) => (
               <div key={history.id} className="relative pl-8 text-sm">
-                <span className="absolute left-1 top-1.5 h-4 w-4 rounded-full bg-teal-500 ring-4 ring-teal-50" />
-                <div className="rounded-xl border border-zinc-200 bg-white p-3">
-                  <p className="font-black text-zinc-800">{history.action}</p>
-                  <p className="text-xs font-semibold text-zinc-500">{formatDateTime(history.created_at)}</p>
-                  {history.notes ? <p className="mt-1 text-zinc-600">{history.notes}</p> : null}
+                <span className="absolute left-1 top-1.5 h-4 w-4 rounded-full bg-blue-500 ring-4 ring-blue-50" />
+                <div className="rounded-lg border border-slate-200 bg-white p-3">
+                  <p className="font-medium text-slate-800">{history.action}</p>
+                  <p className="text-xs text-slate-500">{formatDateTime(history.created_at)}</p>
+                  {history.notes ? <p className="mt-1 text-slate-600">{history.notes}</p> : null}
                 </div>
               </div>
             ))}
@@ -418,9 +410,9 @@ function ScheduleDetails({
 
 function InfoBlock({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded-xl bg-zinc-50 p-3 ring-1 ring-zinc-200">
-      <dt className="text-xs font-black uppercase tracking-[0.08em] text-zinc-500">{label}</dt>
-      <dd className="mt-1 break-words font-bold text-zinc-800">{value}</dd>
+    <div className="rounded-lg bg-slate-50 p-3 ring-1 ring-slate-200">
+      <dt className="text-xs font-medium uppercase tracking-[0.08em] text-slate-500">{label}</dt>
+      <dd className="mt-1 break-words font-medium text-slate-800">{value}</dd>
     </div>
   );
 }
@@ -490,10 +482,10 @@ function ActionDialog({
 
   return (
     <Modal title={title} onClose={onClose}>
-        <p className="-mt-2 text-sm font-semibold text-zinc-500">Pedido {action.schedule.order_number}</p>
-        <div className="mt-4 rounded-2xl bg-zinc-50 p-4 ring-1 ring-zinc-200">
-          <p className="font-black text-zinc-950">{action.schedule.supplier_name}</p>
-          <p className="mt-1 text-sm font-semibold text-zinc-500">
+        <p className="-mt-2 text-sm text-slate-500">Pedido {action.schedule.order_number}</p>
+        <div className="mt-4 rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200">
+          <p className="font-semibold text-slate-950">{action.schedule.supplier_name}</p>
+          <p className="mt-1 text-sm text-slate-500">
             {formatDate(action.schedule.requested_date)} as {action.schedule.requested_time}
           </p>
         </div>

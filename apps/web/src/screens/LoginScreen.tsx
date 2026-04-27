@@ -38,36 +38,36 @@ export function LoginScreen({
   }
 
   return (
-    <main className="min-h-screen bg-[radial-gradient(circle_at_15%_10%,rgba(20,184,166,0.22),transparent_28%),radial-gradient(circle_at_88%_18%,rgba(99,102,241,0.16),transparent_26%),linear-gradient(135deg,#f8fafc,#eef2f7)] px-4 py-8">
+    <main className="min-h-screen bg-slate-50 px-4 py-8">
       <div className="mx-auto grid min-h-[calc(100vh-4rem)] max-w-6xl items-center gap-8 lg:grid-cols-[1fr_420px]">
         <section className="max-w-2xl">
-          <div className="mb-6 inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-zinc-950 text-teal-300 shadow-soft">
+          <div className="mb-6 inline-flex h-14 w-14 items-center justify-center rounded-xl bg-blue-600 text-white">
             <Truck size={28} />
           </div>
-          <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1 text-xs font-black uppercase tracking-[0.14em] text-teal-800 ring-1 ring-teal-100">
+          <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-medium uppercase tracking-[0.12em] text-blue-700 ring-1 ring-blue-100">
             <Route size={14} />
             Plataforma operacional
           </p>
-          <h1 className="text-4xl font-black tracking-normal text-zinc-950 sm:text-6xl">
+          <h1 className="text-4xl font-semibold tracking-normal text-slate-950 sm:text-5xl">
             Sistema de Agendamento de Entregas
           </h1>
-          <p className="mt-5 max-w-xl text-lg leading-8 text-zinc-600">
+          <p className="mt-5 max-w-xl text-lg leading-8 text-slate-600">
             Controle centralizado para docas, fornecedores, pedidos e janelas de entrega em operacoes de distribuicao.
           </p>
-          <div className="mt-8 grid gap-3 text-sm font-bold text-zinc-700 sm:grid-cols-3">
-            <span className="flex items-center gap-2 rounded-2xl bg-white/80 px-4 py-3 ring-1 ring-zinc-200"><ShieldCheck size={17} /> Acesso por perfil</span>
-            <span className="flex items-center gap-2 rounded-2xl bg-white/80 px-4 py-3 ring-1 ring-zinc-200"><CalendarCheck size={17} /> Agenda auditavel</span>
-            <span className="flex items-center gap-2 rounded-2xl bg-white/80 px-4 py-3 ring-1 ring-zinc-200"><Route size={17} /> Fluxo operacional</span>
+          <div className="mt-8 grid gap-3 text-sm font-medium text-slate-700 sm:grid-cols-3">
+            <span className="flex items-center gap-2 rounded-xl bg-white px-4 py-3 ring-1 ring-slate-200"><ShieldCheck size={17} /> Acesso por perfil</span>
+            <span className="flex items-center gap-2 rounded-xl bg-white px-4 py-3 ring-1 ring-slate-200"><CalendarCheck size={17} /> Agenda auditavel</span>
+            <span className="flex items-center gap-2 rounded-xl bg-white px-4 py-3 ring-1 ring-slate-200"><Route size={17} /> Fluxo operacional</span>
           </div>
         </section>
 
         <Panel className="p-6">
           <div className="mb-6">
-            <div className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-teal-50 text-teal-700 ring-1 ring-teal-100">
+            <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-blue-600 ring-1 ring-blue-100">
               <LockKeyhole size={22} />
             </div>
-            <h2 className="text-2xl font-black text-zinc-950">Entrar</h2>
-            <p className="mt-1 text-sm font-semibold text-zinc-500">Use seu acesso corporativo para continuar.</p>
+            <h2 className="text-2xl font-semibold text-slate-950">Entrar</h2>
+            <p className="mt-1 text-sm text-slate-500">Use seu acesso corporativo para continuar.</p>
           </div>
 
           <form className="grid gap-4" onSubmit={handleSubmit(submit)}>
