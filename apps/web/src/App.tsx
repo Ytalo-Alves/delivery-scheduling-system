@@ -7,7 +7,6 @@ import {
   LogOut,
   Menu,
   Truck,
-  UserPlus,
   X
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';

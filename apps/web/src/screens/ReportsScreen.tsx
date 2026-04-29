@@ -1,7 +1,20 @@
-import { BarChart3, Download, Filter, Package, TrendingUp } from 'lucide-react';
-import { useState } from 'react';
+import { BarChart3, Download, Package, TrendingUp } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { api, getApiError } from '../api';
-import { Button, EmptyState, Field, Input, LoadingState, Panel, Select, StatCard, StatusBadge } from '../components/ui';
+import {
+  ActiveFilters,
+  Button,
+  EmptyState,
+  Field,
+  FilterButton,
+  FilterDrawer,
+  Input,
+  LoadingState,
+  Panel,
+  Select,
+  StatCard,
+  StatusBadge
+} from '../components/ui';
 import type { ReportData } from '../types';
 import { formatDate, statusOptions } from '../utils';
 
@@ -37,14 +50,16 @@ export function ReportsScreen({
   onError: (message: string) => void;
 }) {
   const [filters, setFilters] = useState<ReportFilters>(emptyFilters);
+  const [draftFilters, setDraftFilters] = useState<ReportFilters>(emptyFilters);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [report, setReport] = useState<ReportData | null>(null);
   const [loading, setLoading] = useState(false);
 
-  async function loadReport() {
+  async function loadReport(nextFilters = filters) {
     setLoading(true);
     try {
       const response = await api.get<ReportData>('/reports/schedules', {
-        params: cleanFilters(filters)
+        params: cleanFilters(nextFilters)
       });
       setReport(response.data);
     } catch (error) {
@@ -73,43 +88,84 @@ export function ReportsScreen({
   }
 
   const totals = report?.totals;
+  const activeFilters = useMemo(() => buildActiveFilters(filters), [filters]);
+
+  async function applyFilters(nextFilters: ReportFilters) {
+    setFilters(nextFilters);
+    setDraftFilters(nextFilters);
+    setFiltersOpen(false);
+    await loadReport(nextFilters);
+  }
+
+  async function clearFilters() {
+    setFilters(emptyFilters);
+    setDraftFilters(emptyFilters);
+    setReport(null);
+  }
+
+  function removeFilter(key: string) {
+    const nextFilters = { ...filters, [key]: '' };
+    setFilters(nextFilters);
+    setDraftFilters(nextFilters);
+  }
 
   return (
     <div className="grid gap-6">
       <Panel className="p-5">
-        <header className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-center gap-3">
-          <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-blue-600 ring-1 ring-blue-100">
-            <Filter size={22} />
-          </span>
+        <header className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h2 className="text-base font-semibold text-slate-950">Filtros do relatorio</h2>
-            <p className="text-sm text-slate-500">Analise por periodo, fornecedor, status e carga.</p>
+            <h2 className="text-base font-semibold text-slate-950">Relatórios operacionais</h2>
+            <p className="text-sm text-slate-500">Gere uma visão por período, fornecedor, status ou tipo de carga.</p>
           </div>
+          <div className="flex flex-wrap gap-2">
+            <FilterButton
+              activeCount={activeFilters.length}
+              onClick={() => {
+                setDraftFilters(filters);
+                setFiltersOpen(true);
+              }}
+              label="Filtros"
+            />
+            <Button type="button" onClick={() => loadReport()} disabled={loading} icon={<BarChart3 size={18} />}>
+              {loading ? 'Gerando...' : 'Gerar relatório'}
+            </Button>
+            <Button type="button" variant="secondary" onClick={exportCsv} icon={<Download size={18} />}>
+              Exportar CSV
+            </Button>
           </div>
-          <Button type="button" variant="secondary" onClick={exportCsv} icon={<Download size={18} />}>
-            Exportar CSV
-          </Button>
         </header>
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-4">
+          <ActiveFilters filters={activeFilters} onRemove={removeFilter} onClear={clearFilters} />
+        </div>
+      </Panel>
+
+      {filtersOpen ? (
+        <FilterDrawer
+          title="Filtros do relatório"
+          description="Escolha os critérios e aplique para atualizar os indicadores."
+          loading={loading}
+          onClose={() => setFiltersOpen(false)}
+          onClear={() => setDraftFilters(emptyFilters)}
+          onApply={() => applyFilters(draftFilters)}
+        >
           <Field label="Data inicial">
             <Input
               type="date"
-              value={filters.start_date}
-              onChange={(event) => setFilters({ ...filters, start_date: event.target.value })}
+              value={draftFilters.start_date}
+              onChange={(event) => setDraftFilters({ ...draftFilters, start_date: event.target.value })}
             />
           </Field>
           <Field label="Data final">
             <Input
               type="date"
-              value={filters.end_date}
-              onChange={(event) => setFilters({ ...filters, end_date: event.target.value })}
+              value={draftFilters.end_date}
+              onChange={(event) => setDraftFilters({ ...draftFilters, end_date: event.target.value })}
             />
           </Field>
           <Field label="Status">
             <Select
-              value={filters.status}
-              onChange={(event) => setFilters({ ...filters, status: event.target.value })}
+              value={draftFilters.status}
+              onChange={(event) => setDraftFilters({ ...draftFilters, status: event.target.value })}
             >
               <option value="">Todos</option>
               {statusOptions.map((status) => (
@@ -118,35 +174,26 @@ export function ReportsScreen({
             </Select>
           </Field>
           <Field label="Cliente ID">
-            <Input value={filters.client_id} onChange={(event) => setFilters({ ...filters, client_id: event.target.value })} />
+            <Input value={draftFilters.client_id} onChange={(event) => setDraftFilters({ ...draftFilters, client_id: event.target.value })} />
           </Field>
           <Field label="Fornecedor">
-            <Input value={filters.supplier_name} onChange={(event) => setFilters({ ...filters, supplier_name: event.target.value })} />
+            <Input value={draftFilters.supplier_name} onChange={(event) => setDraftFilters({ ...draftFilters, supplier_name: event.target.value })} />
           </Field>
           <Field label="Pedido">
-            <Input value={filters.order_number} onChange={(event) => setFilters({ ...filters, order_number: event.target.value })} />
+            <Input value={draftFilters.order_number} onChange={(event) => setDraftFilters({ ...draftFilters, order_number: event.target.value })} />
           </Field>
           <Field label="Tipo de carga">
-            <Input value={filters.cargo_type} onChange={(event) => setFilters({ ...filters, cargo_type: event.target.value })} />
+            <Input value={draftFilters.cargo_type} onChange={(event) => setDraftFilters({ ...draftFilters, cargo_type: event.target.value })} />
           </Field>
-          <div className="flex items-end gap-2">
-            <Button type="button" onClick={loadReport} disabled={loading} icon={<BarChart3 size={18} />}>
-              {loading ? 'Gerando...' : 'Gerar'}
-            </Button>
-          </div>
-        </div>
-      </Panel>
+        </FilterDrawer>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
           { label: 'Total', value: totals?.total ?? 0, tone: 'blue' as const, icon: <TrendingUp size={22} /> },
           { label: 'Aprovados', value: totals?.approved ?? 0, tone: 'green' as const, icon: <BarChart3 size={22} /> },
-          { label: 'Recusados', value: totals?.rejected ?? 0, tone: 'red' as const, icon: <BarChart3 size={22} /> },
-          { label: 'Cancelados', value: totals?.canceled ?? 0, tone: 'slate' as const, icon: <BarChart3 size={22} /> },
-          { label: 'Remarcados', value: totals?.rescheduled ?? 0, tone: 'blue' as const, icon: <BarChart3 size={22} /> },
           { label: 'Pendentes', value: totals?.pending ?? 0, tone: 'amber' as const, icon: <BarChart3 size={22} /> },
-          { label: 'Volumes', value: totals?.quantity_volumes ?? 0, tone: 'slate' as const, icon: <Package size={22} /> },
-          { label: 'Itens', value: totals?.quantity_items ?? 0, tone: 'slate' as const, icon: <Package size={22} /> }
+          { label: 'Volumes', value: totals?.quantity_volumes ?? 0, tone: 'slate' as const, icon: <Package size={22} /> }
         ].map((item) => (
           <StatCard key={item.label} label={item.label} value={item.value} tone={item.tone} icon={item.icon} />
         ))}
@@ -195,4 +242,20 @@ export function ReportsScreen({
       </Panel>
     </div>
   );
+}
+
+function buildActiveFilters(filters: ReportFilters) {
+  const labels: Record<keyof ReportFilters, string> = {
+    start_date: 'Início',
+    end_date: 'Fim',
+    status: 'Status',
+    client_id: 'Cliente',
+    supplier_name: 'Fornecedor',
+    order_number: 'Pedido',
+    cargo_type: 'Carga'
+  };
+
+  return Object.entries(filters)
+    .filter(([, value]) => value)
+    .map(([key, value]) => ({ key, label: labels[key as keyof ReportFilters], value }));
 }

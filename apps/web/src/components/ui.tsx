@@ -1,7 +1,8 @@
-import { AlertTriangle, CheckCircle2, CircleSlash2, Clock3, Info, Loader2, RefreshCw, XCircle } from 'lucide-react';
-import { forwardRef } from 'react';
+import { AlertTriangle, CheckCircle2, CircleSlash2, Clock3, Filter, Info, Loader2, RefreshCw, X, XCircle } from 'lucide-react';
+import { forwardRef, useEffect } from 'react';
 import type {
   ButtonHTMLAttributes,
+  HTMLAttributes,
   InputHTMLAttributes,
   ReactNode,
   SelectHTMLAttributes,
@@ -140,9 +141,9 @@ export function StatusBadge({ status }: { status: ScheduleStatus }) {
   );
 }
 
-export function Panel({ children, className = '' }: { children: ReactNode; className?: string }) {
+export function Panel({ children, className = '', ...props }: HTMLAttributes<HTMLElement> & { children: ReactNode }) {
   return (
-    <section className={`rounded-2xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.08)] ${className}`}>
+    <section className={`rounded-2xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.08)] ${className}`} {...props}>
       {children}
     </section>
   );
@@ -243,18 +244,141 @@ export function ErrorState({ message }: { message: string }) {
   );
 }
 
-export function Modal({ children, title, onClose }: { children: ReactNode; title: string; onClose: () => void }) {
+export function Modal({
+  children,
+  title,
+  onClose,
+  size = 'md'
+}: {
+  children: ReactNode;
+  title: string;
+  onClose: () => void;
+  size?: 'sm' | 'md' | 'lg' | 'xl';
+}) {
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') onClose();
+    }
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
+  const sizes = {
+    sm: 'max-w-md',
+    md: 'max-w-xl',
+    lg: 'max-w-3xl',
+    xl: 'max-w-5xl'
+  };
+
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={title}>
-      <Panel className="max-h-[92vh] w-full max-w-xl overflow-y-auto p-5 shadow-2xl shadow-slate-950/20">
+    <div
+      className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      onMouseDown={onClose}
+    >
+      <Panel
+        className={`max-h-[92vh] w-full ${sizes[size]} overflow-y-auto p-5 shadow-2xl shadow-slate-950/20`}
+        onMouseDown={(event) => event.stopPropagation()}
+      >
         <div className="mb-4 flex items-start justify-between gap-4">
           <h3 className="text-lg font-semibold text-slate-950">{title}</h3>
           <IconButton type="button" aria-label="Fechar modal" onClick={onClose}>
-            <XCircle size={18} />
+            <X size={18} />
           </IconButton>
         </div>
         {children}
       </Panel>
+    </div>
+  );
+}
+
+export function FilterButton({
+  activeCount,
+  onClick,
+  label = 'Filtros'
+}: {
+  activeCount: number;
+  onClick: () => void;
+  label?: string;
+}) {
+  return (
+    <Button type="button" variant="secondary" icon={<Filter size={16} />} onClick={onClick}>
+      {label}
+      {activeCount > 0 ? (
+        <span className="rounded-full bg-blue-600 px-2 py-0.5 text-xs font-semibold text-white">{activeCount}</span>
+      ) : null}
+    </Button>
+  );
+}
+
+export function FilterDrawer({
+  title,
+  description,
+  children,
+  onClose,
+  onApply,
+  onClear,
+  loading = false
+}: {
+  title: string;
+  description?: string;
+  children: ReactNode;
+  onClose: () => void;
+  onApply: () => void;
+  onClear: () => void;
+  loading?: boolean;
+}) {
+  return (
+    <Modal title={title} onClose={onClose} size="lg">
+      {description ? <p className="-mt-2 mb-5 text-sm text-slate-500">{description}</p> : null}
+      <div className="grid gap-4 sm:grid-cols-2">{children}</div>
+      <div className="mt-6 flex flex-col-reverse gap-2 border-t border-slate-200 pt-4 sm:flex-row sm:justify-between">
+        <Button type="button" variant="ghost" onClick={onClear}>
+          Limpar filtros
+        </Button>
+        <div className="flex gap-2">
+          <Button type="button" variant="secondary" onClick={onClose}>
+            Fechar
+          </Button>
+          <Button type="button" loading={loading} onClick={onApply}>
+            Aplicar filtros
+          </Button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+export function ActiveFilters({
+  filters,
+  onRemove,
+  onClear
+}: {
+  filters: { key: string; label: string; value: string }[];
+  onRemove: (key: string) => void;
+  onClear: () => void;
+}) {
+  if (!filters.length) return null;
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {filters.map((filter) => (
+        <button
+          key={filter.key}
+          type="button"
+          className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600 ring-1 ring-slate-200 transition hover:bg-slate-200"
+          onClick={() => onRemove(filter.key)}
+        >
+          {filter.label}: {filter.value}
+          <X size={12} />
+        </button>
+      ))}
+      <Button type="button" variant="ghost" className="min-h-8 px-2.5 py-1 text-xs" onClick={onClear}>
+        Limpar
+      </Button>
     </div>
   );
 }

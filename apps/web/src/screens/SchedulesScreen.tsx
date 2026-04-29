@@ -2,22 +2,34 @@ import {
   ArrowRight,
   CalendarClock,
   Check,
-  ChevronDown,
   ClipboardList,
   Clock3,
-  Filter,
+  MoreHorizontal,
   PackageOpen,
   RefreshCcw,
   Search,
   Send,
-  SlidersHorizontal,
   X,
   XCircle
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { api, getApiError } from '../api';
-import { Button, EmptyState, Field, Input, LoadingState, Modal, Panel, Select, StatusBadge, Textarea } from '../components/ui';
+import {
+  ActiveFilters,
+  Button,
+  EmptyState,
+  Field,
+  FilterButton,
+  FilterDrawer,
+  Input,
+  LoadingState,
+  Modal,
+  Panel,
+  Select,
+  StatusBadge,
+  Textarea
+} from '../components/ui';
 import type { Role, Schedule } from '../types';
 import { canManageSchedules, formatDate, formatDateTime, statusOptions } from '../utils';
 
@@ -69,6 +81,7 @@ export function SchedulesScreen({
   onError: (message: string) => void;
 }) {
   const [filters, setFilters] = useState<Filters>(emptyFilters);
+  const [draftFilters, setDraftFilters] = useState<Filters>(emptyFilters);
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [selected, setSelected] = useState<Schedule | null>(null);
   const [loading, setLoading] = useState(true);
@@ -76,10 +89,10 @@ export function SchedulesScreen({
   const [filtersOpen, setFiltersOpen] = useState(false);
   const canManage = canManageSchedules(role);
 
-  async function load() {
+  async function load(nextFilters = filters) {
     setLoading(true);
     try {
-      const response = await api.get<Schedule[]>('/schedules', { params: cleanFilters(filters) });
+      const response = await api.get<Schedule[]>('/schedules', { params: cleanFilters(nextFilters) });
       setSchedules(response.data);
     } catch (error) {
       onError(getApiError(error));
@@ -98,8 +111,11 @@ export function SchedulesScreen({
   }
 
   useEffect(() => {
-    load();
+    load(emptyFilters);
   }, []);
+
+  const activeFilters = useMemo(() => buildActiveFilters(filters), [filters]);
+  const activeCount = activeFilters.length;
 
   const summary = useMemo(() => {
     const today = new Date().toISOString().slice(0, 10);
@@ -111,182 +127,186 @@ export function SchedulesScreen({
     };
   }, [schedules]);
 
+  async function applyFilters(nextFilters: Filters) {
+    setFilters(nextFilters);
+    setDraftFilters(nextFilters);
+    setFiltersOpen(false);
+    await load(nextFilters);
+  }
+
+  async function updateSearch(value: string) {
+    const nextFilters = { ...filters, supplier_name: value };
+    setFilters(nextFilters);
+    setDraftFilters(nextFilters);
+    await load(nextFilters);
+  }
+
+  async function clearFilters() {
+    setFilters(emptyFilters);
+    setDraftFilters(emptyFilters);
+    await load(emptyFilters);
+  }
+
+  async function removeFilter(key: string) {
+    const nextFilters = { ...filters, [key]: '' };
+    setFilters(nextFilters);
+    setDraftFilters(nextFilters);
+    await load(nextFilters);
+  }
+
   return (
-    <div className="grid gap-6">
-      <section className="grid gap-4 md:grid-cols-4">
-        <Metric label="Hoje" value={summary.today} icon={<CalendarClock size={18} />} />
-        <Metric label="Pendentes" value={summary.pending} icon={<Clock3 size={18} />} accent="amber" />
-        <Metric label="Futuros" value={summary.future} icon={<ArrowRight size={18} />} />
-        <Metric label="Anteriores" value={summary.past} icon={<ClipboardList size={18} />} />
+    <div className="grid gap-5">
+      <section className="grid gap-3 md:grid-cols-4">
+        <Metric label="Hoje" value={summary.today} icon={<CalendarClock size={17} />} />
+        <Metric label="Pendentes" value={summary.pending} icon={<Clock3 size={17} />} accent="amber" />
+        <Metric label="Futuros" value={summary.future} icon={<ArrowRight size={17} />} />
+        <Metric label="Anteriores" value={summary.past} icon={<ClipboardList size={17} />} />
       </section>
 
-      <Panel className="p-5">
-        <header className="mb-4 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+      <Panel className="overflow-hidden">
+        <header className="grid gap-4 border-b border-slate-200 px-5 py-4 lg:grid-cols-[1fr_auto] lg:items-center">
           <div>
-            <h2 className="text-base font-semibold text-slate-950">Filtros e busca</h2>
-            <p className="mt-1 text-sm text-slate-500">Refine por fornecedor, status, pedido ou janela operacional.</p>
+            <h2 className="text-base font-semibold text-slate-950">Agendamentos</h2>
+            <p className="text-sm text-slate-500">Lista operacional com detalhes e ações sob demanda.</p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setFilters({ ...emptyFilters, date: new Date().toISOString().slice(0, 10) })}
-            >
-              Hoje
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setFilters({ ...emptyFilters, start_date: new Date().toISOString().slice(0, 10) })}
-            >
-              Futuros
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setFilters({ ...emptyFilters, end_date: previousDay(new Date().toISOString().slice(0, 10)) })}
-            >
-              Anteriores
-            </Button>
-            <Button
-              type="button"
-              variant="quiet"
-              className="md:hidden"
-              icon={<Filter size={17} />}
-              onClick={() => setFiltersOpen((value) => !value)}
-            >
-              Filtros
-              <ChevronDown size={16} className={filtersOpen ? 'rotate-180 transition' : 'transition'} />
-            </Button>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="relative min-w-0 sm:w-72">
+              <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Input
+                className="pl-9"
+                placeholder="Buscar fornecedor..."
+                value={filters.supplier_name}
+                onChange={(event) => updateSearch(event.target.value)}
+              />
+            </div>
+            <FilterButton
+              activeCount={activeCount}
+              onClick={() => {
+                setDraftFilters(filters);
+                setFiltersOpen(true);
+              }}
+              label="Filtrar agendamentos"
+            />
+          </div>
+          <div className="lg:col-span-2">
+            <ActiveFilters filters={activeFilters} onRemove={removeFilter} onClear={clearFilters} />
           </div>
         </header>
 
-        <div className={`${filtersOpen ? 'grid' : 'hidden'} gap-3 md:grid md:grid-cols-2 xl:grid-cols-[1.2fr_1fr_1fr_1fr_1fr_auto]`}>
-          <Field label="Buscar fornecedor">
-            <Input placeholder="Nome do fornecedor" value={filters.supplier_name} onChange={(event) => setFilters({ ...filters, supplier_name: event.target.value })} />
-          </Field>
+        {loading ? (
+          <LoadingState label="Carregando agendamentos..." />
+        ) : (
+          <>
+            <div className="hidden md:block">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-slate-50 text-xs font-semibold uppercase text-slate-500">
+                  <tr>
+                    <th className="px-5 py-3">Fornecedor</th>
+                    <th className="px-5 py-3">Data</th>
+                    <th className="px-5 py-3">Horário</th>
+                    <th className="px-5 py-3">Doca</th>
+                    <th className="px-5 py-3">Status</th>
+                    <th className="px-5 py-3 text-right">Detalhes</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {schedules.map((schedule) => (
+                    <tr
+                      key={schedule.id}
+                      className="cursor-pointer bg-white transition hover:bg-slate-50"
+                      onClick={() => loadDetails(schedule)}
+                    >
+                      <td className="px-5 py-4">
+                        <p className="max-w-[280px] truncate font-semibold text-slate-950">{schedule.supplier_name}</p>
+                        <p className="mt-1 text-xs text-slate-500">Pedido {schedule.order_number}</p>
+                      </td>
+                      <td className="px-5 py-4 font-medium text-slate-700">{formatDate(schedule.requested_date)}</td>
+                      <td className="px-5 py-4 text-slate-600">{schedule.requested_time}</td>
+                      <td className="px-5 py-4 text-slate-500">A definir</td>
+                      <td className="px-5 py-4"><StatusBadge status={schedule.status} /></td>
+                      <td className="px-5 py-4 text-right">
+                        <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 ring-1 ring-slate-200">
+                          <MoreHorizontal size={17} />
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="grid gap-3 p-4 md:hidden">
+              {schedules.map((schedule) => (
+                <ScheduleMobileCard key={schedule.id} schedule={schedule} onDetails={() => loadDetails(schedule)} />
+              ))}
+            </div>
+
+            {schedules.length === 0 ? (
+              <EmptyState
+                title="Nenhum agendamento encontrado"
+                description="Ajuste os filtros ou crie um novo agendamento."
+                icon={<PackageOpen size={22} />}
+              />
+            ) : null}
+          </>
+        )}
+      </Panel>
+
+      {filtersOpen ? (
+        <FilterDrawer
+          title="Filtrar agendamentos"
+          description="Aplique somente os critérios necessários para manter a lista focada."
+          loading={loading}
+          onClose={() => setFiltersOpen(false)}
+          onClear={() => setDraftFilters(emptyFilters)}
+          onApply={() => applyFilters(draftFilters)}
+        >
           <Field label="Status">
-            <Select value={filters.status} onChange={(event) => setFilters({ ...filters, status: event.target.value })}>
+            <Select value={draftFilters.status} onChange={(event) => setDraftFilters({ ...draftFilters, status: event.target.value })}>
               <option value="">Todos</option>
               {statusOptions.map((status) => (
                 <option key={status.value} value={status.value}>{status.label}</option>
               ))}
             </Select>
           </Field>
-          <Field label="Data">
-            <Input type="date" value={filters.date} onChange={(event) => setFilters({ ...filters, date: event.target.value })} />
+          <Field label="Data exata">
+            <Input type="date" value={draftFilters.date} onChange={(event) => setDraftFilters({ ...draftFilters, date: event.target.value })} />
           </Field>
           <Field label="Pedido">
-            <Input placeholder="Número do pedido" value={filters.order_number} onChange={(event) => setFilters({ ...filters, order_number: event.target.value })} />
+            <Input value={draftFilters.order_number} onChange={(event) => setDraftFilters({ ...draftFilters, order_number: event.target.value })} />
           </Field>
           <Field label="Cliente">
-            <Input placeholder="ID do cliente" value={filters.client_id} onChange={(event) => setFilters({ ...filters, client_id: event.target.value })} />
+            <Input value={draftFilters.client_id} onChange={(event) => setDraftFilters({ ...draftFilters, client_id: event.target.value })} />
           </Field>
-          <div className="flex items-end gap-2">
-            <Button type="button" onClick={load} disabled={loading} icon={<Search size={18} />}>
-              Filtrar
+          <Field label="Data inicial">
+            <Input type="date" value={draftFilters.start_date} onChange={(event) => setDraftFilters({ ...draftFilters, start_date: event.target.value })} />
+          </Field>
+          <Field label="Data final">
+            <Input type="date" value={draftFilters.end_date} onChange={(event) => setDraftFilters({ ...draftFilters, end_date: event.target.value })} />
+          </Field>
+          <div className="sm:col-span-2 flex flex-wrap gap-2">
+            <Button type="button" variant="secondary" onClick={() => setDraftFilters({ ...emptyFilters, date: new Date().toISOString().slice(0, 10) })}>
+              Hoje
             </Button>
-            <Button type="button" variant="ghost" onClick={() => setFilters(emptyFilters)}>
-              Limpar
+            <Button type="button" variant="secondary" onClick={() => setDraftFilters({ ...emptyFilters, start_date: new Date().toISOString().slice(0, 10) })}>
+              Futuros
+            </Button>
+            <Button type="button" variant="secondary" onClick={() => setDraftFilters({ ...emptyFilters, end_date: previousDay(new Date().toISOString().slice(0, 10)) })}>
+              Anteriores
             </Button>
           </div>
-        </div>
-      </Panel>
+        </FilterDrawer>
+      ) : null}
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
-        <Panel className="overflow-hidden">
-          <header className="flex flex-col gap-3 border-b border-slate-200 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <h2 className="text-base font-semibold text-slate-950">Lista de agendamentos</h2>
-              <p className="text-sm text-slate-500">Selecione um registro para ver detalhes ou executar ações.</p>
-            </div>
-            <span className="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 ring-1 ring-slate-200">
-              <SlidersHorizontal size={14} />
-              {schedules.length} registros
-            </span>
-          </header>
-          {loading ? (
-            <LoadingState label="Carregando agendamentos..." />
-          ) : (
-            <>
-              <div className="hidden overflow-x-auto md:block">
-                <table className="w-full min-w-[980px] text-left text-sm">
-                  <thead className="bg-slate-50 text-xs font-semibold uppercase text-slate-500">
-                    <tr>
-                      <th className="px-5 py-3">Fornecedor</th>
-                      <th className="px-5 py-3">Data e horário</th>
-                      <th className="px-5 py-3">Doca</th>
-                      <th className="px-5 py-3">Tipo de carga</th>
-                      <th className="px-5 py-3">Status</th>
-                      <th className="px-5 py-3">Responsável</th>
-                      <th className="px-5 py-3 text-right">Ações</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {schedules.map((schedule) => (
-                      <tr
-                        key={schedule.id}
-                        className={`transition hover:bg-slate-50 ${selected?.id === schedule.id ? 'bg-blue-50/60' : 'bg-white'}`}
-                      >
-                        <td className="px-5 py-4">
-                          <button type="button" className="max-w-[240px] text-left" onClick={() => loadDetails(schedule)}>
-                            <span className="block truncate font-semibold text-slate-950">{schedule.supplier_name}</span>
-                            <span className="mt-1 block text-xs text-slate-500">Pedido {schedule.order_number}</span>
-                          </button>
-                        </td>
-                        <td className="px-5 py-4 font-medium text-slate-700">
-                          {formatDate(schedule.requested_date)}
-                          <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{schedule.requested_time}</span>
-                        </td>
-                        <td className="px-5 py-4 text-slate-500">A definir</td>
-                        <td className="px-5 py-4">
-                          <p className="font-medium text-slate-800">{schedule.cargo_type}</p>
-                          <p className="mt-1 text-xs text-slate-500">{schedule.load_type} - {schedule.quantity_volumes} volumes</p>
-                        </td>
-                        <td className="px-5 py-4"><StatusBadge status={schedule.status} /></td>
-                        <td className="px-5 py-4 text-slate-500">{schedule.client_id}</td>
-                        <td className="px-5 py-4">
-                          <div className="flex justify-end gap-2">
-                            <Button type="button" variant="secondary" onClick={() => loadDetails(schedule)}>Detalhes</Button>
-                            {canManage && schedule.status === 'PENDING' ? (
-                              <Button type="button" icon={<Check size={16} />} onClick={() => setAction({ type: 'approve', schedule })}>
-                                Confirmar
-                              </Button>
-                            ) : null}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="grid gap-3 p-4 md:hidden">
-                {schedules.map((schedule) => (
-                  <ScheduleMobileCard
-                    key={schedule.id}
-                    schedule={schedule}
-                    canManage={canManage}
-                    onDetails={() => loadDetails(schedule)}
-                    onAction={setAction}
-                  />
-                ))}
-              </div>
-
-              {schedules.length === 0 ? (
-                <EmptyState title="Nenhum agendamento encontrado" description="Ajuste os filtros ou limpe a busca para ampliar o resultado." icon={<PackageOpen size={22} />} />
-              ) : null}
-            </>
-          )}
-        </Panel>
-
-        <ScheduleDetails
+      {selected ? (
+        <ScheduleDetailsModal
           schedule={selected}
           canManage={canManage}
+          onClose={() => setSelected(null)}
           onAction={setAction}
           onNotify={(schedule) => setAction({ type: 'notify', schedule })}
         />
-      </div>
+      ) : null}
 
       {action ? (
         <ActionDialog
@@ -305,44 +325,38 @@ export function SchedulesScreen({
   );
 }
 
-function ScheduleMobileCard({
-  schedule,
-  canManage,
-  onDetails,
-  onAction
-}: {
-  schedule: Schedule;
-  canManage: boolean;
-  onDetails: () => void;
-  onAction: (action: Exclude<ActionState, null>) => void;
-}) {
+function buildActiveFilters(filters: Filters) {
+  const labels: Record<keyof Filters, string> = {
+    status: 'Status',
+    client_id: 'Cliente',
+    supplier_name: 'Fornecedor',
+    order_number: 'Pedido',
+    date: 'Data',
+    start_date: 'Início',
+    end_date: 'Fim'
+  };
+
+  return Object.entries(filters)
+    .filter(([, value]) => value)
+    .map(([key, value]) => ({ key, label: labels[key as keyof Filters], value }));
+}
+
+function ScheduleMobileCard({ schedule, onDetails }: { schedule: Schedule; onDetails: () => void }) {
   return (
-    <article className="rounded-2xl bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.08)] ring-1 ring-slate-200">
+    <button
+      type="button"
+      className="rounded-2xl bg-white p-4 text-left shadow-[0_1px_3px_rgba(15,23,42,0.08)] ring-1 ring-slate-200 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-blue-100"
+      onClick={onDetails}
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate text-base font-semibold text-slate-950">{schedule.supplier_name}</p>
-          <p className="mt-1 text-sm text-slate-500">Pedido {schedule.order_number}</p>
+          <p className="mt-1 text-sm text-slate-500">{formatDate(schedule.requested_date)} às {schedule.requested_time}</p>
         </div>
         <StatusBadge status={schedule.status} />
       </div>
-      <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
-        <InfoPill label="Data" value={`${formatDate(schedule.requested_date)} ${schedule.requested_time}`} />
-        <InfoPill label="Doca" value="A definir" />
-        <InfoPill label="Carga" value={schedule.cargo_type} />
-        <InfoPill label="Volumes" value={schedule.quantity_volumes} />
-      </div>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Button type="button" variant="secondary" onClick={onDetails}>
-          Detalhes
-        </Button>
-        {canManage ? (
-          <>
-            <Button type="button" variant="quiet" icon={<Check size={16} />} onClick={() => onAction({ type: 'approve', schedule })}>Confirmar</Button>
-            <Button type="button" variant="quiet" icon={<RefreshCcw size={16} />} onClick={() => onAction({ type: 'reschedule', schedule })}>Remarcar</Button>
-          </>
-        ) : null}
-      </div>
-    </article>
+      <p className="mt-3 text-sm text-slate-500">Doca: A definir</p>
+    </button>
   );
 }
 
@@ -358,11 +372,11 @@ function Metric({
   accent?: 'slate' | 'amber';
 }) {
   return (
-    <Panel className="p-4 transition hover:-translate-y-0.5 hover:shadow-[0_12px_30px_rgba(15,23,42,0.08)]">
+    <Panel className="p-4">
       <div className="flex items-center justify-between gap-3">
         <div>
           <p className="text-sm text-slate-500">{label}</p>
-          <p className={`mt-1 text-2xl font-semibold tracking-[-0.03em] ${accent === 'amber' ? 'text-amber-700' : 'text-slate-950'}`}>
+          <p className={`mt-1 text-2xl font-semibold ${accent === 'amber' ? 'text-amber-700' : 'text-slate-950'}`}>
             {value}
           </p>
         </div>
@@ -376,119 +390,104 @@ function Metric({
 
 function InfoPill({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded-lg bg-slate-50 p-3 ring-1 ring-slate-200">
+    <div className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200">
       <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-slate-500">{label}</p>
       <p className="mt-1 break-words text-sm font-medium text-slate-800">{value}</p>
     </div>
   );
 }
 
-function ScheduleDetails({
+function ScheduleDetailsModal({
   schedule,
   canManage,
+  onClose,
   onAction,
   onNotify
 }: {
-  schedule: Schedule | null;
+  schedule: Schedule;
   canManage: boolean;
+  onClose: () => void;
   onAction: (action: Exclude<ActionState, null>) => void;
   onNotify: (schedule: Schedule) => void;
 }) {
-  if (!schedule) {
-    return (
-      <Panel className="p-5 xl:sticky xl:top-24">
-        <EmptyState
-          title="Mesa de decisão vazia"
-          description="Selecione um agendamento na fila para analisar dados, historico e acoes."
-          icon={<ClipboardList size={22} />}
-        />
-      </Panel>
-    );
-  }
-
   return (
-      <Panel className="overflow-hidden xl:sticky xl:top-24">
-      <div className="border-b border-slate-200 bg-slate-50 px-5 py-4">
-        <p className="text-xs font-medium uppercase tracking-[0.14em] text-slate-500">Mesa de decisão</p>
-        <div className="mt-2 flex items-start justify-between gap-3">
-          <div>
-            <h3 className="text-lg font-semibold text-slate-950">{schedule.order_number}</h3>
-            <p className="mt-1 text-sm text-slate-500">{schedule.supplier_name}</p>
+    <Modal title="Detalhes do agendamento" onClose={onClose} size="lg">
+      <div className="grid gap-5">
+        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <p className="text-xs font-medium uppercase tracking-[0.12em] text-slate-500">Fornecedor</p>
+              <h3 className="mt-1 text-xl font-semibold text-slate-950">{schedule.supplier_name}</h3>
+              <p className="mt-1 text-sm text-slate-500">Pedido {schedule.order_number}</p>
+            </div>
+            <StatusBadge status={schedule.status} />
           </div>
-          <StatusBadge status={schedule.status} />
-        </div>
-      </div>
-
-      <div className="p-5">
-      <div className="mb-5 flex items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-[0.12em] text-slate-500">Janela solicitada</p>
-          <p className="mt-2 text-xl font-semibold text-slate-950">{formatDate(schedule.requested_date)} as {schedule.requested_time}</p>
-        </div>
-      </div>
-
-      {canManage ? (
-        <div className="mb-5 grid gap-2">
-          <Button type="button" className="w-full" icon={<Check size={16} />} onClick={() => onAction({ type: 'approve', schedule })}>
-            Confirmar entrega
-          </Button>
-          <div className="grid grid-cols-2 gap-2">
-            <Button type="button" variant="secondary" icon={<RefreshCcw size={16} />} onClick={() => onAction({ type: 'reschedule', schedule })}>
-              Remarcar
-            </Button>
-            <Button type="button" variant="secondary" icon={<X size={16} />} onClick={() => onAction({ type: 'reject', schedule })}>
-              Recusar
-            </Button>
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            <InfoPill label="Data" value={formatDate(schedule.requested_date)} />
+            <InfoPill label="Horário" value={schedule.requested_time} />
+            <InfoPill label="Doca" value="A definir" />
           </div>
-          <Button type="button" variant="ghost" className="w-full justify-center" icon={<Send size={16} />} onClick={() => onNotify(schedule)}>
-            Notificar cliente
-          </Button>
         </div>
-      ) : null}
 
-      <dl className="grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-1">
-        <InfoBlock label="Doca" value="A definir" />
-        <InfoBlock label="Carga" value={`${schedule.cargo_type} - ${schedule.load_type}`} />
-        <InfoBlock label="Volumes" value={schedule.quantity_volumes} />
-        <InfoBlock label="Itens" value={schedule.quantity_items} />
-        <InfoBlock label="Nota fiscal" value={schedule.invoice_file_url} />
-        <InfoBlock label="Cliente" value={schedule.client_id} />
-        {schedule.rejection_reason ? <InfoBlock label="Motivo da recusa" value={schedule.rejection_reason} /> : null}
-        {schedule.cancellation_reason ? <InfoBlock label="Motivo do cancelamento" value={schedule.cancellation_reason} /> : null}
-        {schedule.rescheduled_from_date ? (
-          <InfoBlock label="Remarcado de" value={`${formatDate(schedule.rescheduled_from_date)} ${schedule.rescheduled_from_time ?? ''}`} />
-        ) : null}
-      </dl>
-      {canManage ? (
-        <Button type="button" variant="danger" className="mt-3 w-full" icon={<XCircle size={16} />} onClick={() => onAction({ type: 'cancel', schedule })}>
-          Cancelar agendamento
-        </Button>
-      ) : null}
-      {schedule.histories?.length ? (
-        <div className="mt-5">
-          <h4 className="mb-3 text-sm font-semibold text-slate-950">Historico</h4>
-          <div className="relative grid gap-3 before:absolute before:bottom-3 before:left-3 before:top-3 before:w-px before:bg-slate-200">
-            {schedule.histories.map((history) => (
-              <div key={history.id} className="relative pl-8 text-sm">
-                <span className="absolute left-1 top-1.5 h-4 w-4 rounded-full bg-blue-500 ring-4 ring-blue-50" />
-                <div className="rounded-lg border border-slate-200 bg-white p-3">
+        <section>
+          <h4 className="mb-3 text-sm font-semibold text-slate-950">Dados da entrega</h4>
+          <dl className="grid gap-3 text-sm sm:grid-cols-2">
+            <InfoBlock label="Tipo de carga" value={schedule.cargo_type} />
+            <InfoBlock label="Movimentação" value={schedule.load_type} />
+            <InfoBlock label="Volumes" value={schedule.quantity_volumes} />
+            <InfoBlock label="Itens" value={schedule.quantity_items} />
+            <InfoBlock label="Nota fiscal" value={schedule.invoice_file_url} />
+            <InfoBlock label="Cliente" value={schedule.client_id} />
+            {schedule.rejection_reason ? <InfoBlock label="Motivo da recusa" value={schedule.rejection_reason} /> : null}
+            {schedule.cancellation_reason ? <InfoBlock label="Motivo do cancelamento" value={schedule.cancellation_reason} /> : null}
+            {schedule.rescheduled_from_date ? (
+              <InfoBlock label="Remarcado de" value={`${formatDate(schedule.rescheduled_from_date)} ${schedule.rescheduled_from_time ?? ''}`} />
+            ) : null}
+          </dl>
+        </section>
+
+        {schedule.histories?.length ? (
+          <details className="rounded-2xl border border-slate-200 bg-white p-4">
+            <summary className="cursor-pointer text-sm font-semibold text-slate-950">Histórico do agendamento</summary>
+            <div className="mt-4 grid gap-3">
+              {schedule.histories.map((history) => (
+                <div key={history.id} className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200">
                   <p className="font-medium text-slate-800">{history.action}</p>
                   <p className="text-xs text-slate-500">{formatDateTime(history.created_at)}</p>
-                  {history.notes ? <p className="mt-1 text-slate-600">{history.notes}</p> : null}
+                  {history.notes ? <p className="mt-1 text-sm text-slate-600">{history.notes}</p> : null}
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          </details>
+        ) : null}
+
+        <div className="flex flex-col-reverse gap-2 border-t border-slate-200 pt-4 sm:flex-row sm:justify-between">
+          <Button type="button" variant="secondary" onClick={onClose}>Fechar</Button>
+          {canManage ? (
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="secondary" icon={<Send size={16} />} onClick={() => onNotify(schedule)}>
+                Notificar
+              </Button>
+              <Button type="button" variant="secondary" icon={<RefreshCcw size={16} />} onClick={() => onAction({ type: 'reschedule', schedule })}>
+                Reagendar
+              </Button>
+              <Button type="button" icon={<Check size={16} />} onClick={() => onAction({ type: 'approve', schedule })}>
+                Confirmar
+              </Button>
+              <Button type="button" variant="danger" icon={<XCircle size={16} />} onClick={() => onAction({ type: 'cancel', schedule })}>
+                Cancelar
+              </Button>
+            </div>
+          ) : null}
         </div>
-      ) : null}
       </div>
-    </Panel>
+    </Modal>
   );
 }
 
 function InfoBlock({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded-lg bg-slate-50 p-3 ring-1 ring-slate-200">
+    <div className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200">
       <dt className="text-xs font-medium uppercase tracking-[0.08em] text-slate-500">{label}</dt>
       <dd className="mt-1 break-words font-medium text-slate-800">{value}</dd>
     </div>
@@ -512,10 +511,10 @@ function ActionDialog({
   const [loading, setLoading] = useState(false);
 
   const title = {
-    approve: 'Aprovar agendamento',
+    approve: 'Confirmar agendamento',
     reject: 'Recusar agendamento',
     cancel: 'Cancelar agendamento',
-    reschedule: 'Remarcar agendamento',
+    reschedule: 'Reagendar',
     notify: 'Notificar cliente'
   }[action.type];
 
@@ -546,7 +545,7 @@ function ActionDialog({
         await api.post(`/notifications/schedules/${action.schedule.id}/send`, {
           message: reason || undefined
         });
-        await onSuccess('Notificacao enviada.');
+        await onSuccess('Notificação enviada.');
       }
     } catch (error) {
       onError(getApiError(error));
@@ -560,53 +559,53 @@ function ActionDialog({
 
   return (
     <Modal title={title} onClose={onClose}>
-        <div className="-mt-1 grid gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-xs font-medium uppercase tracking-[0.12em] text-slate-500">Pedido</p>
-              <p className="mt-1 text-lg font-semibold text-slate-950">{action.schedule.order_number}</p>
-            </div>
-            <StatusBadge status={action.schedule.status} />
+      <div className="-mt-1 grid gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-[0.12em] text-slate-500">Pedido</p>
+            <p className="mt-1 text-lg font-semibold text-slate-950">{action.schedule.order_number}</p>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <InfoPill label="Fornecedor" value={action.schedule.supplier_name} />
-            <InfoPill label="Janela" value={`${formatDate(action.schedule.requested_date)} ${action.schedule.requested_time}`} />
-            <InfoPill label="Carga" value={action.schedule.cargo_type} />
-            <InfoPill label="Volumes" value={action.schedule.quantity_volumes} />
-          </div>
+          <StatusBadge status={action.schedule.status} />
         </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <InfoPill label="Fornecedor" value={action.schedule.supplier_name} />
+          <InfoPill label="Janela" value={`${formatDate(action.schedule.requested_date)} ${action.schedule.requested_time}`} />
+          <InfoPill label="Carga" value={action.schedule.cargo_type} />
+          <InfoPill label="Volumes" value={action.schedule.quantity_volumes} />
+        </div>
+      </div>
 
-        <div className="mt-5 grid gap-4">
-          {action.type === 'reschedule' ? (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Nova data">
-                <Input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
-              </Field>
-              <Field label="Novo horario">
-                <Input type="time" value={time} onChange={(event) => setTime(event.target.value)} />
-              </Field>
-            </div>
-          ) : null}
-          {action.type !== 'approve' ? (
-            <Field label={action.type === 'notify' ? 'Mensagem' : 'Motivo'}>
-              <Textarea value={reason} onChange={(event) => setReason(event.target.value)} />
+      <div className="mt-5 grid gap-4">
+        {action.type === 'reschedule' ? (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Nova data">
+              <Input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
             </Field>
-          ) : (
-            <div className="rounded-2xl bg-emerald-50 p-4 ring-1 ring-emerald-200">
-              <p className="font-semibold text-emerald-900">Liberar esta entrega para a agenda?</p>
-              <p className="mt-1 text-sm text-emerald-800">
-                O status sera alterado para aprovado e o agendamento sairá da fila de pendencias.
-              </p>
-            </div>
-          )}
-        </div>
+            <Field label="Novo horário">
+              <Input type="time" value={time} onChange={(event) => setTime(event.target.value)} />
+            </Field>
+          </div>
+        ) : null}
+        {action.type !== 'approve' ? (
+          <Field label={action.type === 'notify' ? 'Mensagem' : 'Motivo'}>
+            <Textarea value={reason} onChange={(event) => setReason(event.target.value)} />
+          </Field>
+        ) : (
+          <div className="rounded-2xl bg-emerald-50 p-4 ring-1 ring-emerald-200">
+            <p className="font-semibold text-emerald-900">Liberar esta entrega para a agenda?</p>
+            <p className="mt-1 text-sm text-emerald-800">
+              O status será alterado para confirmado e o agendamento sairá da fila de pendências.
+            </p>
+          </div>
+        )}
+      </div>
 
-        <div className="mt-5 flex justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={onClose}>Voltar</Button>
-          <Button type="button" variant={action.type === 'cancel' ? 'danger' : 'primary'} disabled={disabled} loading={loading} onClick={submit}>
-            {action.type === 'approve' ? 'Aprovar agora' : 'Confirmar'}
-          </Button>
-        </div>
+      <div className="mt-5 flex justify-end gap-2">
+        <Button type="button" variant="ghost" onClick={onClose}>Voltar</Button>
+        <Button type="button" variant={action.type === 'cancel' ? 'danger' : 'primary'} disabled={disabled} loading={loading} onClick={submit}>
+          {action.type === 'approve' ? 'Confirmar agora' : 'Confirmar'}
+        </Button>
+      </div>
     </Modal>
   );
 }

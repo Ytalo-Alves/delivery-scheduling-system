@@ -1,4 +1,4 @@
-import { CalendarDays, Check, ClipboardList, Clock, PackageCheck, Route, XCircle } from 'lucide-react';
+import { CalendarDays, Check, ClipboardList, Clock, PackageCheck, Route } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { api, getApiError } from '../api';
 import { Button, EmptyState, LoadingSkeleton, Panel, StatCard, StatusBadge } from '../components/ui';
@@ -9,7 +9,6 @@ const cards = [
   { key: 'today', label: 'Agendamentos de hoje', icon: CalendarDays, tone: 'blue', hint: 'Janelas previstas para o dia' },
   { key: 'approved', label: 'Entregas confirmadas', icon: PackageCheck, tone: 'green', hint: 'Liberadas para recebimento' },
   { key: 'pending', label: 'Agendamentos pendentes', icon: Clock, tone: 'amber', hint: 'Aguardando decisão' },
-  { key: 'canceled', label: 'Cancelados', icon: XCircle, tone: 'red', hint: 'Interrompidos' },
   { key: 'future', label: 'Próximos horários', icon: ClipboardList, tone: 'slate', hint: 'Janelas futuras registradas' }
 ] as const;
 
@@ -56,7 +55,7 @@ export function DashboardScreen({
   if (loading) {
     return (
       <div className="grid gap-6">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {cards.map((card) => <div key={card.key} className="h-36 animate-pulse rounded-2xl bg-white ring-1 ring-slate-200" />)}
         </div>
         <Panel><LoadingSkeleton rows={5} /></Panel>
@@ -69,7 +68,7 @@ export function DashboardScreen({
 
   return (
     <div className="grid gap-6">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map((card) => {
           const Icon = card.icon;
           return (

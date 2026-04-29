@@ -26,6 +26,7 @@ export function UsersScreen({
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [deactivating, setDeactivating] = useState<User | null>(null);
+  const [creating, setCreating] = useState(false);
   const {
     register,
     handleSubmit,
@@ -56,6 +57,7 @@ export function UsersScreen({
     try {
       await api.post('/users', data);
       reset({ role: 'CLIENT', name: '', email: '', password: '' });
+      setCreating(false);
       onSuccess('Usuario criado.');
       await load();
     } catch (error) {
@@ -75,47 +77,21 @@ export function UsersScreen({
   }
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[420px_1fr]">
-      <Panel className="p-5">
-        <header className="mb-5 flex items-center gap-3">
-          <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-blue-600 ring-1 ring-blue-100">
-            <UserPlus size={22} />
-          </span>
-          <div>
-            <h2 className="text-base font-semibold text-slate-950">Novo usuario</h2>
-            <p className="text-sm text-slate-500">Perfis seguem as permissoes existentes.</p>
-          </div>
-        </header>
-        <form className="grid gap-4" onSubmit={handleSubmit(submit)}>
-          <Field label="Nome" error={errors.name?.message}>
-            <Input {...register('name')} />
-          </Field>
-          <Field label="Email" error={errors.email?.message}>
-            <Input type="email" {...register('email')} />
-          </Field>
-          <Field label="Senha" error={errors.password?.message}>
-            <Input type="password" {...register('password')} />
-          </Field>
-          <Field label="Perfil" error={errors.role?.message}>
-            <Select {...register('role')}>
-              <option value="CLIENT">Cliente</option>
-              <option value="USER">Operador</option>
-              <option value="ADMIN">Admin</option>
-            </Select>
-          </Field>
-          <Button type="submit" disabled={isSubmitting}>Criar usuario</Button>
-        </form>
-      </Panel>
-
+    <div className="grid gap-6">
       <Panel className="overflow-hidden">
-        <header className="flex items-center gap-3 border-b border-slate-200 px-5 py-4">
-          <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-slate-600 ring-1 ring-slate-200">
-            <Users size={21} />
-          </span>
-          <div>
-            <h2 className="text-base font-semibold text-slate-950">Usuarios</h2>
-            <p className="text-sm text-slate-500">Cadastro, status e perfil de acesso.</p>
+        <header className="flex flex-col gap-3 border-b border-slate-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-slate-600 ring-1 ring-slate-200">
+              <Users size={21} />
+            </span>
+            <div>
+              <h2 className="text-base font-semibold text-slate-950">Usuários</h2>
+              <p className="text-sm text-slate-500">Cadastro, status e perfil de acesso.</p>
+            </div>
           </div>
+          <Button type="button" icon={<UserPlus size={16} />} onClick={() => setCreating(true)}>
+            Novo usuário
+          </Button>
         </header>
         {loading ? (
           <LoadingState label="Carregando usuarios..." />
@@ -184,6 +160,32 @@ export function UsersScreen({
           </>
         )}
       </Panel>
+      {creating ? (
+        <Modal title="Novo usuário" onClose={() => setCreating(false)}>
+          <form className="grid gap-4" onSubmit={handleSubmit(submit)}>
+            <Field label="Nome" error={errors.name?.message}>
+              <Input {...register('name')} />
+            </Field>
+            <Field label="Email" error={errors.email?.message}>
+              <Input type="email" {...register('email')} />
+            </Field>
+            <Field label="Senha" error={errors.password?.message}>
+              <Input type="password" {...register('password')} />
+            </Field>
+            <Field label="Perfil" error={errors.role?.message}>
+              <Select {...register('role')}>
+                <option value="CLIENT">Cliente</option>
+                <option value="USER">Operador</option>
+                <option value="ADMIN">Admin</option>
+              </Select>
+            </Field>
+            <div className="mt-2 flex justify-end gap-2 border-t border-slate-200 pt-4">
+              <Button type="button" variant="secondary" onClick={() => setCreating(false)}>Voltar</Button>
+              <Button type="submit" disabled={isSubmitting}>Criar usuário</Button>
+            </div>
+          </form>
+        </Modal>
+      ) : null}
       {deactivating ? (
         <Modal title="Desativar usuario" onClose={() => setDeactivating(null)}>
           <p className="text-sm text-slate-600">
