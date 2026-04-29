@@ -2,6 +2,7 @@ import {
   BarChart3,
   CalendarDays,
   ClipboardList,
+  Cog,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -33,12 +34,12 @@ type NavItem = {
 };
 
 const navItems: NavItem[] = [
-  { view: 'dashboard', label: 'Operacao', description: 'Painel geral', icon: LayoutDashboard },
-  { view: 'schedules', label: 'Fila', description: 'Decidir agendas', icon: ClipboardList },
-  { view: 'calendar', label: 'Agenda', description: 'Janelas por dia', icon: CalendarDays },
-  { view: 'request', label: 'Solicitar', description: 'Nova entrega', icon: Truck, roles: ['CLIENT'] },
-  { view: 'reports', label: 'Relatorios', description: 'Indicadores', icon: BarChart3, roles: ['ADMIN', 'USER'] },
-  { view: 'users', label: 'Acessos', description: 'Usuarios', icon: UserPlus, roles: ['ADMIN'] }
+  { view: 'dashboard', label: 'Dashboard', description: 'Painel operacional', icon: LayoutDashboard },
+  { view: 'schedules', label: 'Agendamentos', description: 'Fila e decisões', icon: ClipboardList },
+  { view: 'calendar', label: 'Calendário', description: 'Janelas por dia', icon: CalendarDays },
+  { view: 'request', label: 'Novo agendamento', description: 'Solicitar entrega', icon: Truck, roles: ['CLIENT'] },
+  { view: 'reports', label: 'Relatórios', description: 'Indicadores', icon: BarChart3, roles: ['ADMIN', 'USER'] },
+  { view: 'users', label: 'Configurações', description: 'Usuários e acessos', icon: Cog, roles: ['ADMIN'] }
 ];
 
 export function App() {
@@ -117,41 +118,19 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#090d1a] text-slate-100">
+    <div className="min-h-screen bg-slate-50 text-slate-950">
       {toast ? <Toast message={toast.message} type={toast.type} /> : null}
 
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0f172a]/92 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-[1600px] items-center gap-4 px-4 py-3 sm:px-6 lg:px-8">
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur-xl lg:hidden">
+        <div className="flex items-center gap-4 px-4 py-3 sm:px-6">
           <Brand />
-
-          <nav className="hidden flex-1 items-center gap-1 lg:flex">
-            {visibleNavItems.map((item) => (
-              <NavButton key={item.view} item={item} active={view === item.view} onClick={() => setView(item.view)} />
-            ))}
-          </nav>
-
-          <div className="ml-auto hidden items-center gap-3 lg:flex">
-            <div className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5">
-              <p className="text-xs font-medium text-slate-300">{roleLabel(user.role)}</p>
-            </div>
-            <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-2 py-1.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-500 text-xs font-semibold text-white">
-                {user.name.slice(0, 2).toUpperCase()}
-              </span>
-              <p className="max-w-36 truncate text-sm font-medium text-slate-200">{user.name}</p>
-            </div>
-            <IconButton type="button" aria-label="Sair" onClick={logout}>
-              <LogOut size={18} />
-            </IconButton>
-          </div>
-
           <IconButton className="ml-auto lg:hidden" aria-label="Abrir menu" onClick={() => setMobileOpen((value) => !value)}>
             {mobileOpen ? <X size={20} /> : <Menu size={20} />}
           </IconButton>
         </div>
 
         {mobileOpen ? (
-          <div className="border-t border-white/10 bg-[#0f172a] px-4 py-3 lg:hidden">
+          <div className="border-t border-slate-200 bg-white px-4 py-3 lg:hidden">
             <nav className="grid gap-2">
               {visibleNavItems.map((item) => (
                 <NavButton
@@ -172,20 +151,45 @@ export function App() {
         ) : null}
       </header>
 
-      <main className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8">
-        {view !== 'dashboard' ? (
-        <div className="mb-6 grid gap-4 rounded-[28px] border border-white/10 bg-[#111827] p-6 shadow-2xl shadow-black/20 lg:grid-cols-[1fr_auto] lg:items-end">
-          <div>
-            <p className="text-sm font-medium text-indigo-300">Sistema de Agendamento de Entregas</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-[-0.04em] text-white sm:text-4xl">{currentTitle(view)}</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">{currentDescription(view)}</p>
+      <div className="mx-auto grid max-w-[1680px] lg:grid-cols-[280px_1fr]">
+        <aside className="sticky top-0 hidden h-screen border-r border-slate-200 bg-white p-4 lg:flex lg:flex-col">
+          <Brand />
+          <nav className="mt-8 grid gap-1">
+            {visibleNavItems.map((item) => (
+              <NavButton key={item.view} item={item} active={view === item.view} onClick={() => setView(item.view)} />
+            ))}
+          </nav>
+
+          <div className="mt-auto grid gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-xs font-semibold text-white">
+                {user.name.slice(0, 2).toUpperCase()}
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-slate-950">{user.name}</p>
+                <p className="text-xs text-slate-500">{roleLabel(user.role)}</p>
+              </div>
+            </div>
+            <Button type="button" variant="secondary" className="justify-start" icon={<LogOut size={17} />} onClick={logout}>
+              Sair
+            </Button>
           </div>
-          <div className="rounded-2xl bg-white/5 px-4 py-3 ring-1 ring-white/10">
-            <p className="text-xs font-medium uppercase tracking-[0.14em] text-slate-500">Sessao</p>
-            <p className="mt-1 text-sm font-semibold text-slate-200">{user.name}</p>
+        </aside>
+
+        <main className="min-w-0 px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
+          <div className="mb-6 flex flex-col gap-4 border-b border-slate-200 pb-5 lg:flex-row lg:items-end lg:justify-between">
+            <div>
+              <p className="text-sm font-medium text-blue-600">Sistema de Agendamento de Entregas</p>
+              <h1 className="mt-2 text-3xl font-semibold text-slate-950 sm:text-4xl">{currentTitle(view)}</h1>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">{currentDescription(view)}</p>
+            </div>
+            <div className="hidden items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 shadow-sm lg:flex">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-xs font-semibold text-white">
+                {user.name.slice(0, 2).toUpperCase()}
+              </span>
+              <p className="max-w-44 truncate text-sm font-medium text-slate-700">{user.name}</p>
+            </div>
           </div>
-        </div>
-        ) : null}
 
         {view === 'dashboard' ? <DashboardScreen onSuccess={showSuccess} onError={showError} /> : null}
         {view === 'schedules' ? (
@@ -195,7 +199,8 @@ export function App() {
         {view === 'request' ? <ScheduleRequestScreen onSuccess={showSuccess} onError={showError} /> : null}
         {view === 'users' ? <UsersScreen onSuccess={showSuccess} onError={showError} /> : null}
         {view === 'reports' ? <ReportsScreen onSuccess={showSuccess} onError={showError} /> : null}
-      </main>
+        </main>
+      </div>
     </div>
   );
 }
@@ -203,12 +208,12 @@ export function App() {
 function Brand() {
   return (
     <div className="flex items-center gap-3">
-      <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-500 text-white">
+      <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-sm shadow-blue-600/20">
         <Truck size={22} />
       </span>
-      <div className="hidden sm:block">
-        <p className="text-sm font-semibold tracking-[-0.01em] text-white">DockFlow</p>
-        <p className="text-xs text-slate-400">Agenda de entregas</p>
+      <div>
+        <p className="text-sm font-semibold text-slate-950">DockFlow</p>
+        <p className="text-xs text-slate-500">Operação logística</p>
       </div>
     </div>
   );
@@ -220,14 +225,14 @@ function NavButton({ item, active, onClick }: { item: NavItem; active: boolean; 
     <button
       type="button"
       onClick={onClick}
-      className={`grid min-h-14 grid-cols-[18px_1fr] items-center gap-3 rounded-2xl px-3 text-left transition focus:outline-none focus:ring-4 focus:ring-slate-200 ${
-        active ? 'bg-indigo-500 text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white'
+      className={`grid min-h-14 grid-cols-[18px_1fr] items-center gap-3 rounded-2xl px-3 text-left transition focus:outline-none focus:ring-4 focus:ring-blue-100 ${
+        active ? 'bg-blue-50 text-blue-700 ring-1 ring-blue-100' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-950'
       }`}
     >
-      <Icon size={18} className={active ? 'text-white' : 'text-slate-500'} />
+      <Icon size={18} className={active ? 'text-blue-700' : 'text-slate-400'} />
       <span>
         <span className="block text-sm font-semibold">{item.label}</span>
-        <span className={active ? 'block text-xs text-indigo-100' : 'block text-xs text-slate-500'}>
+        <span className={active ? 'block text-xs text-blue-500' : 'block text-xs text-slate-500'}>
           {item.description}
         </span>
       </span>
@@ -238,22 +243,22 @@ function NavButton({ item, active, onClick }: { item: NavItem; active: boolean; 
 function currentTitle(view: View) {
   const titles: Record<View, string> = {
     dashboard: 'Operação',
-    schedules: 'Fila de agendamentos',
-    calendar: 'Agenda',
-    request: 'Nova solicitação',
-    users: 'Acessos',
-    reports: 'Relatorios'
+    schedules: 'Agendamentos',
+    calendar: 'Calendário',
+    request: 'Novo agendamento',
+    users: 'Configurações',
+    reports: 'Relatórios'
   };
   return titles[view];
 }
 
 function currentDescription(view: View) {
   const descriptions: Record<View, string> = {
-    dashboard: 'Pendências, entregas de hoje e próximas janelas em uma visão simples.',
-    schedules: 'Analise pedidos e tome decisões sem perder contexto.',
-    calendar: 'Janelas de recebimento distribuídas por dia e horário.',
-    request: 'Registre uma nova entrega com pedido, carga, janela e documento fiscal.',
-    users: 'Gerencie perfis, status de usuario e acessos administrativos.',
+    dashboard: 'Indicadores, pendências e próximos horários para acompanhar a operação em tempo real.',
+    schedules: 'Busque, filtre e decida entregas mantendo fornecedor, janela e status no mesmo contexto.',
+    calendar: 'Janelas de recebimento distribuídas por dia, horário, status e fornecedor.',
+    request: 'Registre uma nova entrega em um fluxo guiado com revisão antes do envio.',
+    users: 'Gerencie perfis, status de usuário e acessos administrativos.',
     reports: 'Gere indicadores e exporte dados operacionais de agendamento.'
   };
   return descriptions[view];

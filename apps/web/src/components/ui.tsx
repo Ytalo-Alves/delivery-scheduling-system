@@ -16,17 +16,17 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const buttonVariants = {
-  primary: 'bg-slate-950 text-white hover:bg-slate-800',
+  primary: 'bg-blue-600 text-white shadow-sm shadow-blue-600/20 hover:bg-blue-700',
   secondary: 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50 hover:text-slate-950',
   danger: 'bg-red-600 text-white hover:bg-red-700',
-  ghost: 'text-slate-500 hover:bg-slate-100 hover:text-slate-900',
+  ghost: 'text-slate-600 hover:bg-slate-100 hover:text-slate-950',
   quiet: 'bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-950'
 };
 
 export function Button({ variant = 'primary', icon, loading = false, className = '', children, disabled, ...props }: ButtonProps) {
   return (
     <button
-      className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition focus:outline-none focus:ring-4 focus:ring-slate-200 disabled:cursor-not-allowed disabled:opacity-50 ${buttonVariants[variant]} ${className}`}
+      className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition focus:outline-none focus:ring-4 focus:ring-blue-100 disabled:cursor-not-allowed disabled:opacity-50 ${buttonVariants[variant]} ${className}`}
       disabled={disabled || loading}
       {...props}
     >
@@ -39,7 +39,7 @@ export function Button({ variant = 'primary', icon, loading = false, className =
 export function IconButton({ className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
-      className={`inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white text-slate-600 ring-1 ring-slate-200 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-slate-200 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+      className={`inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white text-slate-600 ring-1 ring-slate-200 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-blue-100 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
       {...props}
     />
   );
@@ -67,7 +67,7 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
   return (
     <input
       ref={ref}
-      className={`h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-slate-400 focus:ring-4 focus:ring-slate-100 ${className}`}
+      className={`h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-50 ${className}`}
       {...props}
     />
   );
@@ -77,7 +77,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
   return (
     <select
       ref={ref}
-      className={`h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-slate-100 ${className}`}
+      className={`h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-50 ${className}`}
       {...props}
     />
   );
@@ -87,7 +87,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
   return (
     <textarea
       ref={ref}
-      className={`min-h-28 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-slate-400 focus:ring-4 focus:ring-slate-100 ${className}`}
+      className={`min-h-28 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-50 ${className}`}
       {...props}
     />
   );
@@ -100,7 +100,7 @@ const statusConfig: Record<ScheduleStatus, { label: string; className: string; i
     icon: <Clock3 size={13} aria-hidden="true" />
   },
   APPROVED: {
-    label: 'Aprovado',
+    label: 'Confirmado',
     className: 'bg-green-50 text-green-700 ring-green-200',
     icon: <CheckCircle2 size={13} aria-hidden="true" />
   },
@@ -116,12 +116,12 @@ const statusConfig: Record<ScheduleStatus, { label: string; className: string; i
   },
   CANCELED: {
     label: 'Cancelado',
-    className: 'bg-slate-100 text-slate-700 ring-slate-200',
+    className: 'bg-red-50 text-red-700 ring-red-200',
     icon: <CircleSlash2 size={13} aria-hidden="true" />
   },
   COMPLETED: {
     label: 'Finalizado',
-    className: 'bg-green-50 text-green-700 ring-green-200',
+    className: 'bg-sky-50 text-sky-700 ring-sky-200',
     icon: <CheckCircle2 size={13} aria-hidden="true" />
   }
 };
@@ -142,7 +142,7 @@ export function StatusBadge({ status }: { status: ScheduleStatus }) {
 
 export function Panel({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] ${className}`}>
+    <section className={`rounded-2xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.08)] ${className}`}>
       {children}
     </section>
   );
@@ -172,19 +172,19 @@ export function StatCard({
   hint?: string;
 }) {
   const tones = {
-    blue: 'bg-indigo-500/15 text-indigo-300 ring-indigo-400/20',
-    amber: 'bg-amber-500/15 text-amber-300 ring-amber-400/20',
-    green: 'bg-emerald-500/15 text-emerald-300 ring-emerald-400/20',
-    red: 'bg-rose-500/15 text-rose-300 ring-rose-400/20',
-    slate: 'bg-slate-700/60 text-slate-300 ring-white/10'
+    blue: 'bg-blue-50 text-blue-700 ring-blue-100',
+    amber: 'bg-amber-50 text-amber-700 ring-amber-100',
+    green: 'bg-green-50 text-green-700 ring-green-100',
+    red: 'bg-red-50 text-red-700 ring-red-100',
+    slate: 'bg-slate-100 text-slate-600 ring-slate-200'
   };
 
   return (
-    <section className="rounded-2xl border border-white/10 bg-[#111827] p-5 shadow-2xl shadow-black/10">
+    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.08)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_30px_rgba(15,23,42,0.08)]">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-[13px] font-medium text-slate-400">{label}</p>
-          <strong className="mt-2 block text-3xl font-semibold tracking-[-0.03em] text-white">{value}</strong>
+          <p className="text-[13px] font-medium text-slate-500">{label}</p>
+          <strong className="mt-2 block text-3xl font-semibold text-slate-950">{value}</strong>
           {hint ? <p className="mt-1 text-[13px] text-slate-500">{hint}</p> : null}
         </div>
         <span className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ring-1 ${tones[tone]}`}>
@@ -224,6 +224,16 @@ export function LoadingState({ label = 'Carregando dados...' }: { label?: string
   );
 }
 
+export function LoadingSkeleton({ rows = 4 }: { rows?: number }) {
+  return (
+    <div className="grid gap-3 p-5" aria-label="Carregando">
+      {Array.from({ length: rows }).map((_, index) => (
+        <div key={index} className="h-16 animate-pulse rounded-2xl bg-slate-100" />
+      ))}
+    </div>
+  );
+}
+
 export function ErrorState({ message }: { message: string }) {
   return (
     <div className="flex items-start gap-3 rounded-lg bg-red-50 p-4 text-sm font-medium text-red-700 ring-1 ring-red-200">
@@ -235,8 +245,8 @@ export function ErrorState({ message }: { message: string }) {
 
 export function Modal({ children, title, onClose }: { children: ReactNode; title: string; onClose: () => void }) {
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/35 p-4" role="dialog" aria-modal="true" aria-label={title}>
-      <Panel className="max-h-[92vh] w-full max-w-xl overflow-y-auto p-5 shadow-lg">
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={title}>
+      <Panel className="max-h-[92vh] w-full max-w-xl overflow-y-auto p-5 shadow-2xl shadow-slate-950/20">
         <div className="mb-4 flex items-start justify-between gap-4">
           <h3 className="text-lg font-semibold text-slate-950">{title}</h3>
           <IconButton type="button" aria-label="Fechar modal" onClick={onClose}>
@@ -288,7 +298,7 @@ export function Table({ children, className = '' }: { children: ReactNode; class
 export function Toast({ message, type }: { message: string; type: 'success' | 'error' }) {
   return (
     <div
-      className={`fixed right-4 top-4 z-50 max-w-sm rounded-lg px-4 py-3 text-sm font-semibold shadow-lg ring-1 ring-white/40 ${
+      className={`fixed right-4 top-4 z-50 max-w-sm rounded-2xl px-4 py-3 text-sm font-semibold shadow-lg ring-1 ring-white/40 ${
         type === 'success' ? 'bg-green-600 text-white' : 'bg-red-600 text-white'
       }`}
       role="status"

@@ -120,11 +120,11 @@ export function SchedulesScreen({
         <Metric label="Anteriores" value={summary.past} icon={<ClipboardList size={18} />} />
       </section>
 
-      <Panel className="p-4">
+      <Panel className="p-5">
         <header className="mb-4 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <div>
-            <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-slate-500">Filtros da fila</h2>
-            <p className="mt-1 text-sm text-slate-500">Refine por status, fornecedor, pedido ou janela.</p>
+            <h2 className="text-base font-semibold text-slate-950">Filtros e busca</h2>
+            <p className="mt-1 text-sm text-slate-500">Refine por fornecedor, status, pedido ou janela operacional.</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button
@@ -161,7 +161,10 @@ export function SchedulesScreen({
           </div>
         </header>
 
-        <div className={`${filtersOpen ? 'grid' : 'hidden'} gap-3 md:grid md:grid-cols-2 xl:grid-cols-6`}>
+        <div className={`${filtersOpen ? 'grid' : 'hidden'} gap-3 md:grid md:grid-cols-2 xl:grid-cols-[1.2fr_1fr_1fr_1fr_1fr_auto]`}>
+          <Field label="Buscar fornecedor">
+            <Input placeholder="Nome do fornecedor" value={filters.supplier_name} onChange={(event) => setFilters({ ...filters, supplier_name: event.target.value })} />
+          </Field>
           <Field label="Status">
             <Select value={filters.status} onChange={(event) => setFilters({ ...filters, status: event.target.value })}>
               <option value="">Todos</option>
@@ -170,17 +173,14 @@ export function SchedulesScreen({
               ))}
             </Select>
           </Field>
-          <Field label="Cliente ID">
-            <Input value={filters.client_id} onChange={(event) => setFilters({ ...filters, client_id: event.target.value })} />
-          </Field>
-          <Field label="Fornecedor">
-            <Input value={filters.supplier_name} onChange={(event) => setFilters({ ...filters, supplier_name: event.target.value })} />
-          </Field>
-          <Field label="Pedido">
-            <Input value={filters.order_number} onChange={(event) => setFilters({ ...filters, order_number: event.target.value })} />
-          </Field>
           <Field label="Data">
             <Input type="date" value={filters.date} onChange={(event) => setFilters({ ...filters, date: event.target.value })} />
+          </Field>
+          <Field label="Pedido">
+            <Input placeholder="Número do pedido" value={filters.order_number} onChange={(event) => setFilters({ ...filters, order_number: event.target.value })} />
+          </Field>
+          <Field label="Cliente">
+            <Input placeholder="ID do cliente" value={filters.client_id} onChange={(event) => setFilters({ ...filters, client_id: event.target.value })} />
           </Field>
           <div className="flex items-end gap-2">
             <Button type="button" onClick={load} disabled={loading} icon={<Search size={18} />}>
@@ -193,79 +193,72 @@ export function SchedulesScreen({
         </div>
       </Panel>
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
         <Panel className="overflow-hidden">
-          <header className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+          <header className="flex flex-col gap-3 border-b border-slate-200 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <h2 className="text-base font-semibold text-slate-950">Fila de agendamentos</h2>
-              <p className="text-sm text-slate-500">Selecione uma linha para analisar e decidir no painel lateral.</p>
+              <h2 className="text-base font-semibold text-slate-950">Lista de agendamentos</h2>
+              <p className="text-sm text-slate-500">Selecione um registro para ver detalhes ou executar ações.</p>
             </div>
-            <SlidersHorizontal size={18} className="text-slate-400" />
+            <span className="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 ring-1 ring-slate-200">
+              <SlidersHorizontal size={14} />
+              {schedules.length} registros
+            </span>
           </header>
           {loading ? (
             <LoadingState label="Carregando agendamentos..." />
           ) : (
             <>
-              <div className="hidden p-4 md:grid md:gap-3">
-                {schedules.map((schedule) => (
-                  <button
-                    key={schedule.id}
-                    type="button"
-                    className={`grid w-full gap-4 rounded-2xl border p-4 text-left transition lg:grid-cols-[150px_1fr_220px_110px_auto] lg:items-center ${
-                      selected?.id === schedule.id
-                        ? 'border-indigo-200 bg-indigo-50/70 ring-1 ring-indigo-100'
-                        : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
-                    }`}
-                    onClick={() => loadDetails(schedule)}
-                  >
-                    <div>
-                      <p className="text-sm font-semibold text-slate-950">
-                        {formatDate(schedule.requested_date)}
-                      </p>
-                      <p className="mt-1 text-xs text-slate-500">
-                        {schedule.requested_time}
-                      </p>
-                    </div>
-
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold text-slate-950">
-                        {schedule.supplier_name}
-                      </p>
-                      <p className="mt-1 text-xs text-slate-500">
-                        Pedido {schedule.order_number}
-                      </p>
-                    </div>
-
-                    <div>
-                      <p className="text-sm font-medium text-slate-800">
-                        {schedule.cargo_type}
-                      </p>
-                      <p className="mt-1 text-xs text-slate-500">{schedule.load_type}</p>
-                    </div>
-
-                    <div>
-                      <p className="text-sm font-medium text-slate-800">
-                        {schedule.quantity_volumes}
-                      </p>
-                      <p className="mt-1 text-xs text-slate-500">volumes</p>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-3 lg:justify-end">
-                      <StatusBadge status={schedule.status} />
-                      {canManage && schedule.status === 'PENDING' ? (
-                        <span
-                          className="inline-flex min-h-10 items-center rounded-xl bg-indigo-600 px-3 text-sm font-semibold text-white"
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            setAction({ type: 'approve', schedule });
-                          }}
-                        >
-                          Aprovar
-                        </span>
-                      ) : null}
-                    </div>
-                  </button>
-                ))}
+              <div className="hidden overflow-x-auto md:block">
+                <table className="w-full min-w-[980px] text-left text-sm">
+                  <thead className="bg-slate-50 text-xs font-semibold uppercase text-slate-500">
+                    <tr>
+                      <th className="px-5 py-3">Fornecedor</th>
+                      <th className="px-5 py-3">Data e horário</th>
+                      <th className="px-5 py-3">Doca</th>
+                      <th className="px-5 py-3">Tipo de carga</th>
+                      <th className="px-5 py-3">Status</th>
+                      <th className="px-5 py-3">Responsável</th>
+                      <th className="px-5 py-3 text-right">Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {schedules.map((schedule) => (
+                      <tr
+                        key={schedule.id}
+                        className={`transition hover:bg-slate-50 ${selected?.id === schedule.id ? 'bg-blue-50/60' : 'bg-white'}`}
+                      >
+                        <td className="px-5 py-4">
+                          <button type="button" className="max-w-[240px] text-left" onClick={() => loadDetails(schedule)}>
+                            <span className="block truncate font-semibold text-slate-950">{schedule.supplier_name}</span>
+                            <span className="mt-1 block text-xs text-slate-500">Pedido {schedule.order_number}</span>
+                          </button>
+                        </td>
+                        <td className="px-5 py-4 font-medium text-slate-700">
+                          {formatDate(schedule.requested_date)}
+                          <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{schedule.requested_time}</span>
+                        </td>
+                        <td className="px-5 py-4 text-slate-500">A definir</td>
+                        <td className="px-5 py-4">
+                          <p className="font-medium text-slate-800">{schedule.cargo_type}</p>
+                          <p className="mt-1 text-xs text-slate-500">{schedule.load_type} - {schedule.quantity_volumes} volumes</p>
+                        </td>
+                        <td className="px-5 py-4"><StatusBadge status={schedule.status} /></td>
+                        <td className="px-5 py-4 text-slate-500">{schedule.client_id}</td>
+                        <td className="px-5 py-4">
+                          <div className="flex justify-end gap-2">
+                            <Button type="button" variant="secondary" onClick={() => loadDetails(schedule)}>Detalhes</Button>
+                            {canManage && schedule.status === 'PENDING' ? (
+                              <Button type="button" icon={<Check size={16} />} onClick={() => setAction({ type: 'approve', schedule })}>
+                                Confirmar
+                              </Button>
+                            ) : null}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
 
               <div className="grid gap-3 p-4 md:hidden">
@@ -324,7 +317,7 @@ function ScheduleMobileCard({
   onAction: (action: Exclude<ActionState, null>) => void;
 }) {
   return (
-    <article className="rounded-xl bg-white p-4 ring-1 ring-slate-200">
+    <article className="rounded-2xl bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.08)] ring-1 ring-slate-200">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate text-base font-semibold text-slate-950">{schedule.supplier_name}</p>
@@ -334,8 +327,8 @@ function ScheduleMobileCard({
       </div>
       <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
         <InfoPill label="Data" value={`${formatDate(schedule.requested_date)} ${schedule.requested_time}`} />
+        <InfoPill label="Doca" value="A definir" />
         <InfoPill label="Carga" value={schedule.cargo_type} />
-        <InfoPill label="Movimento" value={schedule.load_type} />
         <InfoPill label="Volumes" value={schedule.quantity_volumes} />
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
@@ -344,7 +337,7 @@ function ScheduleMobileCard({
         </Button>
         {canManage ? (
           <>
-            <Button type="button" variant="quiet" icon={<Check size={16} />} onClick={() => onAction({ type: 'approve', schedule })}>Aprovar</Button>
+            <Button type="button" variant="quiet" icon={<Check size={16} />} onClick={() => onAction({ type: 'approve', schedule })}>Confirmar</Button>
             <Button type="button" variant="quiet" icon={<RefreshCcw size={16} />} onClick={() => onAction({ type: 'reschedule', schedule })}>Remarcar</Button>
           </>
         ) : null}
@@ -365,7 +358,7 @@ function Metric({
   accent?: 'slate' | 'amber';
 }) {
   return (
-    <Panel className="p-4">
+    <Panel className="p-4 transition hover:-translate-y-0.5 hover:shadow-[0_12px_30px_rgba(15,23,42,0.08)]">
       <div className="flex items-center justify-between gap-3">
         <div>
           <p className="text-sm text-slate-500">{label}</p>
@@ -414,7 +407,7 @@ function ScheduleDetails({
   }
 
   return (
-    <Panel className="overflow-hidden xl:sticky xl:top-24">
+      <Panel className="overflow-hidden xl:sticky xl:top-24">
       <div className="border-b border-slate-200 bg-slate-50 px-5 py-4">
         <p className="text-xs font-medium uppercase tracking-[0.14em] text-slate-500">Mesa de decisão</p>
         <div className="mt-2 flex items-start justify-between gap-3">
@@ -437,7 +430,7 @@ function ScheduleDetails({
       {canManage ? (
         <div className="mb-5 grid gap-2">
           <Button type="button" className="w-full" icon={<Check size={16} />} onClick={() => onAction({ type: 'approve', schedule })}>
-            Aprovar agendamento
+            Confirmar entrega
           </Button>
           <div className="grid grid-cols-2 gap-2">
             <Button type="button" variant="secondary" icon={<RefreshCcw size={16} />} onClick={() => onAction({ type: 'reschedule', schedule })}>
@@ -454,7 +447,8 @@ function ScheduleDetails({
       ) : null}
 
       <dl className="grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-1">
-        <InfoBlock label="Carga" value={`${schedule.cargo_type} · ${schedule.load_type}`} />
+        <InfoBlock label="Doca" value="A definir" />
+        <InfoBlock label="Carga" value={`${schedule.cargo_type} - ${schedule.load_type}`} />
         <InfoBlock label="Volumes" value={schedule.quantity_volumes} />
         <InfoBlock label="Itens" value={schedule.quantity_items} />
         <InfoBlock label="Nota fiscal" value={schedule.invoice_file_url} />
