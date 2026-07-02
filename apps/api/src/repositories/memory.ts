@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type {
+  Driver,
   Notification,
   Schedule,
   ScheduleFilters,
@@ -15,6 +16,7 @@ import type {
   NotificationFilters,
   Repositories,
   UpdateScheduleRecord,
+  UpsertDriverRecord,
   UpdateUserRecord
 } from './index.js';
 
@@ -45,17 +47,20 @@ export class MemoryRepositories implements Repositories {
   private scheduleRecords: Schedule[];
   private historyRecords: ScheduleHistory[];
   private notificationRecords: Notification[];
+  private driverRecords: Driver[];
 
   constructor(seed?: {
     users?: User[];
     schedules?: Schedule[];
     histories?: ScheduleHistory[];
     notifications?: Notification[];
+    drivers?: Driver[];
   }) {
     this.userRecords = copy(seed?.users ?? []);
     this.scheduleRecords = copy(seed?.schedules ?? []);
     this.historyRecords = copy(seed?.histories ?? []);
     this.notificationRecords = copy(seed?.notifications ?? []);
+    this.driverRecords = copy(seed?.drivers ?? []);
   }
 
   users = {
@@ -108,6 +113,17 @@ export class MemoryRepositories implements Repositories {
         updated_at: nowIso()
       };
       return copy(this.userRecords[index]);
+    },
+
+    activate: async (id: string) => {
+      const index = this.userRecords.findIndex((item) => item.id === id);
+      if (index < 0) return null;
+      this.userRecords[index] = {
+        ...this.userRecords[index],
+        is_active: true,
+        updated_at: nowIso()
+      };
+      return copy(this.userRecords[index]);
     }
   };
 
@@ -122,6 +138,14 @@ export class MemoryRepositories implements Repositories {
         cancellation_reason: null,
         rescheduled_from_date: null,
         rescheduled_from_time: null,
+        dock: null,
+        vehicle_plate: null,
+        driver_name: null,
+        gate_notes: null,
+        driver_id: null,
+        checked_in_at: null,
+        receiving_started_at: null,
+        completed_at: null,
         approved_by: null,
         created_at: timestamp,
         updated_at: timestamp
@@ -195,6 +219,40 @@ export class MemoryRepositories implements Repositories {
           return true;
         })
         .sort((a, b) => (b.sent_at ?? '').localeCompare(a.sent_at ?? ''));
+    }
+  };
+
+  drivers = {
+    findByDocument: async (document: string) => {
+      const driver = this.driverRecords.find((item) => item.document === document);
+      return driver ? copy(driver) : null;
+    },
+
+    upsert: async (data: UpsertDriverRecord) => {
+      const existingIndex = this.driverRecords.findIndex((item) => item.document === data.document);
+      const timestamp = nowIso();
+      if (existingIndex >= 0) {
+        this.driverRecords[existingIndex] = {
+          ...this.driverRecords[existingIndex],
+          name: data.name,
+          phone: data.phone ?? null,
+          photo_url: data.photo_url ?? this.driverRecords[existingIndex].photo_url,
+          updated_at: timestamp
+        };
+        return copy(this.driverRecords[existingIndex]);
+      }
+
+      const driver: Driver = {
+        id: randomUUID(),
+        name: data.name,
+        document: data.document,
+        phone: data.phone ?? null,
+        photo_url: data.photo_url ?? null,
+        created_at: timestamp,
+        updated_at: timestamp
+      };
+      this.driverRecords.push(driver);
+      return copy(driver);
     }
   };
 }

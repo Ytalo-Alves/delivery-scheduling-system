@@ -36,6 +36,12 @@ function ensureMutable(schedule: Schedule) {
   }
 }
 
+function ensureStatus(schedule: Schedule, allowed: Schedule['status'][], message: string) {
+  if (!allowed.includes(schedule.status)) {
+    throw new AppError(400, message, 'INVALID_SCHEDULE_STATUS');
+  }
+}
+
 export class SchedulesService {
   constructor(
     private readonly repositories: Repositories,
@@ -43,10 +49,6 @@ export class SchedulesService {
   ) {}
 
   async create(actor: AuthUser, input: CreateScheduleInput) {
-    if (actor.role !== 'CLIENT') {
-      throw new AppError(403, 'Apenas clientes podem solicitar agendamentos', 'FORBIDDEN');
-    }
-
     const schedule = await this.repositories.schedules.create({
       supplier_name: input.supplier_name,
       order_number: input.order_number,
@@ -66,7 +68,7 @@ export class SchedulesService {
       action: 'CREATE',
       previous_data: null,
       new_data: schedule,
-      notes: input.observations ?? null
+      notes: input.observations ?? (canManageSchedules(actor) ? 'Agendamento criado pela operacao interna' : null)
     });
 
     return schedule;
@@ -99,6 +101,7 @@ export class SchedulesService {
     ensureManageAccess(actor);
     const current = await this.requireSchedule(id);
     ensureMutable(current);
+    ensureStatus(current, ['PENDING', 'RESCHEDULED'], 'Somente agendamentos pendentes ou remarcados podem ser confirmados');
 
     const updated = await this.updateWithHistory(actor, current, {
       status: 'APPROVED',
@@ -108,6 +111,72 @@ export class SchedulesService {
     }, 'APPROVE', notes);
 
     await this.notifications.sendScheduleNotification(updated, 'APPROVAL', { notes });
+    return updated;
+  }
+
+  async checkIn(
+    actor: AuthUser,
+    id: string,
+    input: {
+      vehicle_plate: string;
+      driver_name: string;
+      driver_document: string;
+      driver_phone?: string;
+      driver_photo_url?: string;
+      dock?: string;
+      notes?: string;
+    }
+  ) {
+    ensureManageAccess(actor);
+    const current = await this.requireSchedule(id);
+    ensureMutable(current);
+    ensureStatus(current, ['APPROVED'], 'Somente agendamentos confirmados podem entrar pela portaria');
+    const driver = await this.repositories.drivers.upsert({
+      name: input.driver_name,
+      document: input.driver_document,
+      phone: input.driver_phone ?? null,
+      photo_url: input.driver_photo_url ?? null
+    });
+
+    return this.updateWithHistory(actor, current, {
+      status: 'CHECKED_IN',
+      vehicle_plate: input.vehicle_plate.toUpperCase(),
+      driver_name: driver.name,
+      driver_id: driver.id,
+      dock: input.dock ?? current.dock,
+      gate_notes: input.notes ?? current.gate_notes,
+      checked_in_at: new Date().toISOString()
+    }, 'CHECK_IN', input.notes ?? null);
+  }
+
+  async startReceiving(actor: AuthUser, id: string, input: { dock: string; notes?: string }) {
+    ensureManageAccess(actor);
+    const current = await this.requireSchedule(id);
+    ensureMutable(current);
+    ensureStatus(current, ['CHECKED_IN'], 'Somente veiculos em portaria podem iniciar recebimento');
+
+    return this.updateWithHistory(actor, current, {
+      status: 'RECEIVING',
+      dock: input.dock,
+      gate_notes: input.notes ?? current.gate_notes,
+      receiving_started_at: new Date().toISOString()
+    }, 'START_RECEIVING', input.notes ?? null);
+  }
+
+  async complete(actor: AuthUser, id: string, notes?: string) {
+    ensureManageAccess(actor);
+    const current = await this.requireSchedule(id);
+    ensureMutable(current);
+    ensureStatus(current, ['RECEIVING'], 'Somente recebimentos iniciados podem ser liberados');
+
+    const updated = await this.updateWithHistory(actor, current, {
+      status: 'COMPLETED',
+      completed_at: new Date().toISOString()
+    }, 'COMPLETE', notes ?? null);
+
+    await this.notifications.sendScheduleNotification(updated, 'MANUAL', {
+      notes: notes ?? 'Entrega finalizada e veiculo liberado pelo centro de distribuicao.'
+    });
     return updated;
   }
 

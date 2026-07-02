@@ -3,10 +3,13 @@ import { authGuard, currentUser, type AppContext } from '../http/context.js';
 import {
   approveSchema,
   cancelScheduleSchema,
+  checkInSchema,
+  completeScheduleSchema,
   createScheduleSchema,
   idParamSchema,
   rejectScheduleSchema,
   rescheduleSchema,
+  startReceivingSchema,
   scheduleQuerySchema,
   updateScheduleSchema
 } from '../schemas.js';
@@ -17,7 +20,7 @@ export function registerScheduleRoutes(app: FastifyInstance, context: AppContext
   const notifications = new NotificationsService(context.repositories, context.mailer);
   const service = new SchedulesService(context.repositories, notifications);
 
-  app.post('/schedules', { preHandler: authGuard(context, ['CLIENT']) }, async (request) => {
+  app.post('/schedules', { preHandler: authGuard(context) }, async (request) => {
     const input = createScheduleSchema.parse(request.body);
     return service.create(currentUser(request), input);
   });
@@ -42,6 +45,24 @@ export function registerScheduleRoutes(app: FastifyInstance, context: AppContext
     const params = idParamSchema.parse(request.params);
     const input = rejectScheduleSchema.parse(request.body);
     return service.reject(currentUser(request), params.id, input.reason);
+  });
+
+  app.patch('/schedules/:id/check-in', { preHandler: authGuard(context, ['ADMIN', 'USER']) }, async (request) => {
+    const params = idParamSchema.parse(request.params);
+    const input = checkInSchema.parse(request.body);
+    return service.checkIn(currentUser(request), params.id, input);
+  });
+
+  app.patch('/schedules/:id/start-receiving', { preHandler: authGuard(context, ['ADMIN', 'USER']) }, async (request) => {
+    const params = idParamSchema.parse(request.params);
+    const input = startReceivingSchema.parse(request.body);
+    return service.startReceiving(currentUser(request), params.id, input);
+  });
+
+  app.patch('/schedules/:id/complete', { preHandler: authGuard(context, ['ADMIN', 'USER']) }, async (request) => {
+    const params = idParamSchema.parse(request.params);
+    const input = completeScheduleSchema.parse(request.body ?? {});
+    return service.complete(currentUser(request), params.id, input.notes);
   });
 
   app.patch('/schedules/:id/cancel', { preHandler: authGuard(context, ['ADMIN', 'USER']) }, async (request) => {

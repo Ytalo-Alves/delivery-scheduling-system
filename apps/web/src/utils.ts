@@ -15,7 +15,9 @@ export function canManageSchedules(role: Role) {
 
 export const statusOptions: { value: ScheduleStatus; label: string }[] = [
   { value: 'PENDING', label: 'Pendente' },
-  { value: 'APPROVED', label: 'Aprovado' },
+  { value: 'APPROVED', label: 'Confirmado' },
+  { value: 'CHECKED_IN', label: 'Na portaria' },
+  { value: 'RECEIVING', label: 'Em recebimento' },
   { value: 'REJECTED', label: 'Recusado' },
   { value: 'RESCHEDULED', label: 'Remarcado' },
   { value: 'CANCELED', label: 'Cancelado' },

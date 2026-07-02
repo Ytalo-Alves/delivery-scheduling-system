@@ -7,6 +7,8 @@ export type LoadType = (typeof LOAD_TYPES)[number];
 export const SCHEDULE_STATUSES = [
   'PENDING',
   'APPROVED',
+  'CHECKED_IN',
+  'RECEIVING',
   'REJECTED',
   'RESCHEDULED',
   'CANCELED',
@@ -46,6 +48,16 @@ export type User = {
 
 export type PublicUser = Omit<User, 'password_hash'>;
 
+export type Driver = {
+  id: string;
+  name: string;
+  document: string;
+  phone: string | null;
+  photo_url: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 export type Schedule = {
   id: string;
   supplier_name: string;
@@ -62,6 +74,14 @@ export type Schedule = {
   cancellation_reason: string | null;
   rescheduled_from_date: string | null;
   rescheduled_from_time: string | null;
+  dock: string | null;
+  vehicle_plate: string | null;
+  driver_name: string | null;
+  gate_notes: string | null;
+  driver_id: string | null;
+  checked_in_at: string | null;
+  receiving_started_at: string | null;
+  completed_at: string | null;
   client_id: string;
   approved_by: string | null;
   created_at: string;

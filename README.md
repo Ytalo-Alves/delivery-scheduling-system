@@ -1,42 +1,159 @@
-# Sistema de Agendamento de Entregas
+# PortalAgenda
 
-Aplicacao web para empresas de distribuicao, industrias e centros de distribuicao controlarem solicitacoes, aprovacoes, historico, notificacoes e relatorios de entregas.
+Sistema para agendamento e acompanhamento de entregas em centros de distribuicao. O projeto cobre o fluxo completo: solicitacao do fornecedor, aprovacao da operacao, entrada na portaria, recebimento, liberacao, relatorios e gestao de acessos.
 
-## Tecnologias
+## Visao geral
 
-- API: Node.js, Fastify, TypeScript, Prisma ORM, PostgreSQL/Neon, JWT, bcrypt, Zod, Vitest e Supertest.
-- Web: React, TypeScript, Vite, Tailwind CSS, React Hook Form, Zod e Axios.
-- Producao: GitHub Actions, Render, Netlify e Neon.
+O PortalAgenda e dividido em tres superficies:
 
-## Estrutura
+- **Web**: interface React/Vite usada por administradores, operadores e clientes.
+- **API**: backend Fastify/TypeScript com autenticacao JWT, regras de perfil, agendas, relatorios, notificacoes e usuarios.
+- **Desktop**: empacotamento Electron que abre a mesma interface web para uso local.
+
+## Stack
+
+- **Frontend**: React, TypeScript, Vite, Tailwind CSS, React Hook Form, Zod, Axios e Lucide React.
+- **Backend**: Node.js, Fastify, TypeScript, Prisma, PostgreSQL/Neon, JWT, bcrypt, Zod, Nodemailer, Vitest e Supertest.
+- **Desktop**: Electron.
+- **Deploy**: Render para API, Netlify para web e Neon para PostgreSQL.
+
+## Perfis de acesso
+
+| Perfil | Acesso |
+| --- | --- |
+| `ADMIN` | Dashboard, Portaria, Janelas, Agendar, Painel TV, Performance e Acessos. |
+| `USER` | Dashboard, Portaria, Janelas, Agendar, Painel TV e Performance. |
+| `CLIENT` | Agendar e Historico. O cliente ve apenas as proprias solicitacoes. |
+
+## Funcionalidades por tela
+
+### Login
+
+Tela de autenticacao do sistema. Valida email e senha, permite exibir/ocultar a senha e cria a sessao local com token JWT retornado pela API.
+
+![Tela de login](docs/screenshots/01-login.png)
+
+### Dashboard
+
+Painel executivo para operacao interna. Mostra agendas do dia, agendas do mes, volumes recebidos, tempo medio de recebimento, distribuicao por status e resumo de performance. Os cards abrem listas detalhadas relacionadas ao indicador.
+
+![Dashboard operacional](docs/screenshots/02-dashboard.png)
+
+### Portaria
+
+Tela de controle operacional da fila. Permite acompanhar agendamentos por data, fornecedor, pedido e status. A operacao pode confirmar, rejeitar, reagendar, cancelar, registrar chegada na portaria, iniciar recebimento, concluir recebimento e notificar o cliente.
+
+Tambem possui painel de chegada para registrar motorista, documento, telefone, placa, doca e observacoes da entrada.
+
+![Portaria e recebimento](docs/screenshots/03-portaria.png)
+
+### Janelas
+
+Calendario mensal de capacidade. Agrupa os agendamentos por dia, exibe ocupacao, capacidade configurada, dias bloqueados e dias acima da capacidade. A configuracao de janelas por dia da semana fica em modal e e persistida no navegador via `localStorage`.
+
+![Janelas operacionais](docs/screenshots/04-janelas.png)
+
+### Agendar
+
+Fluxo guiado para criar uma solicitacao de entrega. O formulario e dividido em etapas:
+
+1. Identificacao do fornecedor.
+2. Caracteristicas da carga.
+3. Data e horario desejados.
+4. Revisao final antes do envio.
+
+Ao concluir, o agendamento nasce como `PENDING` e aguarda confirmacao da operacao.
+
+![Novo agendamento](docs/screenshots/05-agendar.png)
+
+### Painel TV
+
+Painel de acompanhamento para monitor ou TV da operacao. Atualiza automaticamente a cada 30 segundos e separa os fornecedores por etapa: liberado para chegada, na portaria, em recebimento e liberado. Pode ser aberto em tela cheia.
+
+![Painel TV](docs/screenshots/06-painel-tv.png)
+
+### Performance
+
+Relatorios operacionais por filtros de periodo, status, cliente, fornecedor, pedido e tipo de carga. Exibe totais, volumes, itens e tabela de resultados. Tambem exporta CSV dos agendamentos filtrados.
+
+![Relatorios de performance](docs/screenshots/07-performance.png)
+
+### Acessos
+
+Gestao administrativa de usuarios. Lista nome, email, perfil e status, cria novos usuarios com perfil `ADMIN`, `USER` ou `CLIENT` e permite desativar usuarios ativos.
+
+![Gestao de acessos](docs/screenshots/08-acessos.png)
+
+### Agendar como cliente
+
+Quando o usuario e `CLIENT`, a aplicacao abre direto no fluxo de novo agendamento. O cliente nao acessa telas operacionais, relatorios nem gestao de usuarios.
+
+![Agendamento do cliente](docs/screenshots/09-cliente-agendar.png)
+
+### Historico do cliente
+
+Tela exclusiva do perfil `CLIENT`. Lista as solicitacoes feitas pelo usuario autenticado, permite busca por fornecedor, pedido, carga ou status e abre modal com detalhes da entrega, doca, motorista, nota fiscal e horarios operacionais.
+
+![Historico do cliente](docs/screenshots/10-cliente-historico.png)
+
+## Fluxo operacional
+
+1. Cliente ou operador cria um agendamento.
+2. A solicitacao entra como `PENDING`.
+3. Administrador ou operador aprova, rejeita, cancela ou reagenda.
+4. Quando aprovada, a entrega aparece para chegada na Portaria.
+5. A Portaria registra motorista, placa e doca.
+6. A operacao inicia o recebimento.
+7. A operacao conclui o recebimento e libera o veiculo.
+8. Dashboard, Painel TV e Performance refletem os dados atualizados.
+
+## Status de agendamento
+
+| Status | Significado |
+| --- | --- |
+| `PENDING` | Solicitacao criada e aguardando analise. |
+| `APPROVED` | Janela confirmada pela operacao. |
+| `CHECKED_IN` | Veiculo registrado na portaria. |
+| `RECEIVING` | Recebimento iniciado. |
+| `COMPLETED` | Recebimento concluido e veiculo liberado. |
+| `REJECTED` | Solicitacao rejeitada. |
+| `RESCHEDULED` | Data ou horario alterado. |
+| `CANCELED` | Agendamento cancelado. |
+
+## Estrutura do repositorio
 
 ```text
 .
-├── apps
-│   ├── api
-│   │   ├── prisma
-│   │   └── src
-│   │       ├── app.ts
-│   │       ├── server.ts
-│   │       ├── tests/unit
-│   │       └── tests/integration
-│   └── web
-│       └── src
-├── .github/workflows
-├── docs
-├── render.yaml
-├── netlify.toml
-└── package.json
+|-- apps
+|   |-- api
+|   |   |-- prisma
+|   |   `-- src
+|   |       |-- routes
+|   |       |-- services
+|   |       |-- repositories
+|   |       `-- tests
+|   |-- desktop
+|   `-- web
+|       `-- src
+|           |-- components
+|           |-- config
+|           `-- screens
+|-- docs
+|   `-- screenshots
+|-- render.yaml
+|-- netlify.toml
+`-- package.json
 ```
 
-## Variaveis De Ambiente
+## Variaveis de ambiente
 
-Nunca versione `.env`. Use apenas os exemplos:
+Use os arquivos de exemplo como referencia e nao versione `.env` real:
 
 - API: `apps/api/.env.example`
 - Web: `apps/web/.env.example`
+- Raiz: `.env.example`
 
-API:
+Principais variaveis da API:
 
 ```env
 DATABASE_URL=
@@ -54,49 +171,71 @@ APP_URL=
 FRONTEND_URL=
 ```
 
-Web:
+Principal variavel da web:
 
 ```env
 VITE_API_URL=
 ```
 
-## Rodar Localmente
+## Rodar localmente
 
-Instale dependencias na raiz:
+Instale as dependencias na raiz:
 
 ```bash
 npm install
 ```
 
-API com Neon/PostgreSQL:
+### Modo mock
 
-```bash
-npm run prisma:generate --workspace @deliveries/api
-npm run prisma:migrate --workspace @deliveries/api
-npm run db:seed --workspace @deliveries/api
-npm run dev:api
-```
-
-Web:
-
-```bash
-npm run dev:web
-```
-
-Preview sem banco:
+Use este modo para testar a interface sem banco externo:
 
 ```bash
 npm run dev:mock --workspace @deliveries/api
 npm run dev:web
 ```
 
+Servicos esperados:
+
+- API mock: `http://127.0.0.1:3333`
+- Web: `http://127.0.0.1:5173`
+
 Usuarios demo do mock:
 
-- ADMIN: `admin@agendamento.com` / `Admin@12345`
-- USER: `operador@agendamento.com` / `Admin@12345`
-- CLIENT: `cliente@agendamento.com` / `Admin@12345`
+| Perfil | Email | Senha |
+| --- | --- | --- |
+| ADMIN | `admin@agendamento.com` | `Admin@12345` |
+| USER | `operador@agendamento.com` | `Admin@12345` |
+| CLIENT | `cliente@agendamento.com` | `Admin@12345` |
 
-## Testes E Build
+### Modo com PostgreSQL/Neon
+
+Configure `DATABASE_URL` e rode:
+
+```bash
+npm run db:generate
+npm run db:migrate
+npm run db:seed
+npm run dev:api
+npm run dev:web
+```
+
+### Desktop
+
+Para abrir a aplicacao via Electron em desenvolvimento:
+
+```bash
+npm run electron:dev
+```
+
+Para abrir o desktop usando o build do frontend:
+
+```bash
+npm run electron:preview
+```
+
+Por padrao, o Electron usa `http://127.0.0.1:3333` como API local. Para apontar para outra API, defina `DELIVERY_API_URL`.
+
+## Testes e validacao
 
 ```bash
 npm run typecheck
@@ -107,60 +246,13 @@ npm run test:coverage --workspace @deliveries/api
 npm run build
 ```
 
-Os testes de integracao usam Supertest contra a aplicacao Fastify importada de `apps/api/src/app.ts`, sem iniciar a porta real da API. A implementacao atual usa repositorios em memoria para CI rapido e deterministico. A estrutura ja aceita `DATABASE_URL_TEST` nos workflows para evoluir testes com banco separado.
+Os testes de integracao usam Supertest contra a aplicacao Fastify, sem depender de porta HTTP real. O modo mock usa repositorios em memoria para desenvolvimento rapido.
 
-## Prisma E Neon
+## Deploy
 
-O Prisma usa `env("DATABASE_URL")` em `apps/api/prisma/schema.prisma`.
+### Render
 
-Comandos principais:
-
-```bash
-npm run prisma:generate --workspace @deliveries/api
-npm run prisma:migrate --workspace @deliveries/api
-npm run prisma:deploy --workspace @deliveries/api
-npm run prisma:studio --workspace @deliveries/api
-```
-
-Em producao, configure `DATABASE_URL` no Render com a connection string do Neon. Nao coloque a URL real em arquivos versionados.
-
-## CI/CD
-
-Workflows:
-
-- `.github/workflows/api-ci.yml`: typecheck, Prisma generate, testes unitarios, testes de integracao, build da API e deploy no Render apos sucesso.
-- `.github/workflows/web-ci.yml`: typecheck, build do frontend e deploy no Netlify em `push` para `main`.
-
-Os deploys da API e do frontend so rodam em `push` para `main` depois das validacoes dos respectivos workflows.
-
-## GitHub Secrets
-
-Configure os secrets no GitHub sem commitar valores reais:
-
-```bash
-gh secret set DATABASE_URL
-gh secret set DATABASE_URL_TEST
-gh secret set JWT_SECRET
-gh secret set JWT_EXPIRES_IN
-gh secret set RENDER_API_KEY
-gh secret set RENDER_SERVICE_ID
-gh secret set RENDER_DEPLOY_HOOK_KEY
-gh secret set NETLIFY_AUTH_TOKEN
-gh secret set NETLIFY_SITE_ID
-gh secret set VITE_API_URL
-gh secret set MAIL_HOST
-gh secret set MAIL_PORT
-gh secret set MAIL_USER
-gh secret set MAIL_PASS
-gh secret set MAIL_FROM
-gh secret set FRONTEND_URL
-```
-
-`RENDER_DEPLOY_HOOK_KEY` esta documentado para uso futuro. O workflow atual dispara deploy pela Render API usando `RENDER_API_KEY` e `RENDER_SERVICE_ID`.
-
-## Render
-
-O arquivo `render.yaml` prepara a API:
+`render.yaml` configura a API:
 
 - Root directory: `apps/api`
 - Build: `npm install --include=dev && npm run prisma:generate && npm run build`
@@ -175,40 +267,28 @@ Variaveis obrigatorias no Render:
 - `NODE_ENV`
 - `FRONTEND_URL`
 
-Variaveis de email sao opcionais enquanto SMTP nao estiver configurado.
+### Netlify
 
-## Netlify
-
-O arquivo `netlify.toml` prepara o frontend:
+`netlify.toml` configura o frontend:
 
 - Base: `apps/web`
 - Build: `npm run build`
 - Publish: `dist`
 - Redirect SPA: `/* -> /index.html`
 
-Configure `VITE_API_URL` no Netlify com a URL publica da API publicada no Render.
-O workflow `Web CI` tambem usa `NETLIFY_AUTH_TOKEN`, `NETLIFY_SITE_ID` e `VITE_API_URL` para publicar o build automaticamente.
-
-## Branch Main
-
-Regras recomendadas no GitHub:
-
-- Exigir pull request antes de merge.
-- Exigir os checks `API CI/CD / Test and Build API` e `Web CI / Build Web`.
-- Bloquear merge se testes falharem.
-- Exigir branch atualizada antes do merge.
-- Bloquear push direto para `main`, se o fluxo do time permitir.
+Configure `VITE_API_URL` no Netlify apontando para a URL publica da API.
 
 ## Seguranca
 
-- Secrets nunca ficam no codigo, README ou arquivos versionados.
-- `.env` e variantes estao ignorados.
-- Senhas usam bcrypt.
-- JWT possui expiracao.
-- Rotas privadas usam middleware de autenticacao.
-- Acoes sensiveis usam autorizacao por perfil.
-- CLIENT acessa apenas dados proprios.
+- Senhas sao armazenadas com bcrypt.
+- Rotas privadas usam JWT.
+- Acesso e limitado por perfil.
+- Cliente acessa apenas dados proprios.
 - Entradas sao validadas com Zod.
 - Senhas nunca sao retornadas pela API.
-- CORS em producao fica restrito a `FRONTEND_URL`/`APP_URL`.
-- Historico de agendamentos registra alteracoes relevantes.
+- Historico registra acoes relevantes dos agendamentos.
+- Secrets devem ficar em variaveis de ambiente, nunca em arquivos versionados.
+
+## Screenshots
+
+Os prints deste README ficam em `docs/screenshots`. Eles foram gerados a partir da aplicacao local em modo mock para documentar o comportamento visual e funcional das telas.

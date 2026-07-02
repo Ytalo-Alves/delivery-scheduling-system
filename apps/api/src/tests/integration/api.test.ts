@@ -166,6 +166,36 @@ describe('API - Sistema de Agendamento de Entregas', () => {
       .expect(403);
   });
 
+  it('permite reativar usuario desativado por ADMIN', async () => {
+    const ctx = await createTestApp();
+    app = ctx.app;
+    const token = await ctx.login('admin@test.com');
+
+    const inactive = await ctx.api
+      .patch('/users/client-id/deactivate')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+
+    expect(inactive.body.is_active).toBe(false);
+
+    await ctx.api
+      .post('/auth/login')
+      .send({ email: 'client@test.com', password: 'Password@123' })
+      .expect(401);
+
+    const active = await ctx.api
+      .patch('/users/client-id/activate')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+
+    expect(active.body.is_active).toBe(true);
+
+    await ctx.api
+      .post('/auth/login')
+      .send({ email: 'client@test.com', password: 'Password@123' })
+      .expect(200);
+  });
+
   it('permite criacao de agendamento por CLIENT', async () => {
     const ctx = await createTestApp();
     app = ctx.app;
@@ -179,6 +209,21 @@ describe('API - Sistema de Agendamento de Entregas', () => {
 
     expect(response.body.status).toBe('PENDING');
     expect(response.body.client_id).toBe('client-id');
+  });
+
+  it('permite criacao de agendamento pela operacao interna', async () => {
+    const ctx = await createTestApp();
+    app = ctx.app;
+    const operatorToken = await ctx.login('operator@test.com');
+
+    const response = await ctx.api
+      .post('/schedules')
+      .set('Authorization', `Bearer ${operatorToken}`)
+      .send({ ...baseSchedule(), order_number: 'PED-OPERACAO' })
+      .expect(200);
+
+    expect(response.body.status).toBe('PENDING');
+    expect(response.body.client_id).toBe('operator-id');
   });
 
   it('garante que CLIENT visualize apenas seus proprios agendamentos', async () => {

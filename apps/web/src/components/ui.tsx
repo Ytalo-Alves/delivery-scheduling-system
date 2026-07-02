@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, CircleSlash2, Clock3, Filter, Info, Loader2, RefreshCw, X, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, CircleSlash2, Clock3, DoorOpen, Filter, Info, Loader2, PackageCheck, RefreshCw, X, XCircle } from 'lucide-react';
 import { forwardRef, useEffect } from 'react';
 import type {
   ButtonHTMLAttributes,
@@ -17,9 +17,9 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const buttonVariants = {
-  primary: 'bg-blue-600 text-white shadow-sm shadow-blue-600/20 hover:bg-blue-700',
-  secondary: 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50 hover:text-slate-950',
-  danger: 'bg-red-600 text-white hover:bg-red-700',
+  primary: 'bg-sky-800 text-white shadow-sm shadow-sky-950/20 hover:bg-sky-700',
+  secondary: 'bg-white text-slate-800 ring-1 ring-slate-300 hover:bg-slate-50',
+  danger: 'bg-red-500 text-white shadow-sm shadow-red-950/30 hover:bg-red-400',
   ghost: 'text-slate-600 hover:bg-slate-100 hover:text-slate-950',
   quiet: 'bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-950'
 };
@@ -27,7 +27,7 @@ const buttonVariants = {
 export function Button({ variant = 'primary', icon, loading = false, className = '', children, disabled, ...props }: ButtonProps) {
   return (
     <button
-      className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition focus:outline-none focus:ring-4 focus:ring-blue-100 disabled:cursor-not-allowed disabled:opacity-50 ${buttonVariants[variant]} ${className}`}
+      className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm font-semibold transition focus:outline-none focus:ring-4 focus:ring-sky-100 disabled:cursor-not-allowed disabled:opacity-50 ${buttonVariants[variant]} ${className}`}
       disabled={disabled || loading}
       {...props}
     >
@@ -40,7 +40,7 @@ export function Button({ variant = 'primary', icon, loading = false, className =
 export function IconButton({ className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
-      className={`inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white text-slate-600 ring-1 ring-slate-200 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-blue-100 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+      className={`inline-flex h-10 w-10 items-center justify-center rounded-md bg-white text-slate-600 ring-1 ring-slate-300 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-sky-100 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
       {...props}
     />
   );
@@ -68,7 +68,7 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
   return (
     <input
       ref={ref}
-      className={`h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-50 ${className}`}
+      className={`h-11 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-sky-700 focus:ring-4 focus:ring-sky-100 ${className}`}
       {...props}
     />
   );
@@ -78,7 +78,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
   return (
     <select
       ref={ref}
-      className={`h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-50 ${className}`}
+      className={`h-11 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-sky-700 focus:ring-4 focus:ring-sky-100 ${className}`}
       {...props}
     />
   );
@@ -88,7 +88,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
   return (
     <textarea
       ref={ref}
-      className={`min-h-28 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-50 ${className}`}
+      className={`min-h-28 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-sky-700 focus:ring-4 focus:ring-sky-100 ${className}`}
       {...props}
     />
   );
@@ -97,32 +97,42 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
 const statusConfig: Record<ScheduleStatus, { label: string; className: string; icon: ReactNode }> = {
   PENDING: {
     label: 'Pendente',
-    className: 'bg-amber-50 text-amber-700 ring-amber-200',
+    className: 'bg-amber-50 text-amber-800 ring-amber-200',
     icon: <Clock3 size={13} aria-hidden="true" />
   },
   APPROVED: {
     label: 'Confirmado',
-    className: 'bg-green-50 text-green-700 ring-green-200',
+    className: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
     icon: <CheckCircle2 size={13} aria-hidden="true" />
+  },
+  CHECKED_IN: {
+    label: 'Na portaria',
+    className: 'bg-sky-50 text-sky-800 ring-sky-200',
+    icon: <DoorOpen size={13} aria-hidden="true" />
+  },
+  RECEIVING: {
+    label: 'Recebendo',
+    className: 'bg-violet-50 text-violet-800 ring-violet-200',
+    icon: <PackageCheck size={13} aria-hidden="true" />
   },
   REJECTED: {
     label: 'Recusado',
-    className: 'bg-red-50 text-red-700 ring-red-200',
+    className: 'bg-red-50 text-red-800 ring-red-200',
     icon: <XCircle size={13} aria-hidden="true" />
   },
   RESCHEDULED: {
     label: 'Remarcado',
-    className: 'bg-blue-50 text-blue-700 ring-blue-200',
+    className: 'bg-red-50 text-red-800 ring-red-200',
     icon: <RefreshCw size={13} aria-hidden="true" />
   },
   CANCELED: {
     label: 'Cancelado',
-    className: 'bg-red-50 text-red-700 ring-red-200',
+    className: 'bg-red-50 text-red-800 ring-red-200',
     icon: <CircleSlash2 size={13} aria-hidden="true" />
   },
   COMPLETED: {
     label: 'Finalizado',
-    className: 'bg-sky-50 text-sky-700 ring-sky-200',
+    className: 'bg-teal-50 text-teal-800 ring-teal-200',
     icon: <CheckCircle2 size={13} aria-hidden="true" />
   }
 };
@@ -143,7 +153,7 @@ export function StatusBadge({ status }: { status: ScheduleStatus }) {
 
 export function Panel({ children, className = '', ...props }: HTMLAttributes<HTMLElement> & { children: ReactNode }) {
   return (
-    <section className={`rounded-2xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.08)] ${className}`} {...props}>
+    <section className={`rounded-md border border-slate-200 bg-white shadow-sm ${className}`} {...props}>
       {children}
     </section>
   );
@@ -173,19 +183,19 @@ export function StatCard({
   hint?: string;
 }) {
   const tones = {
-    blue: 'bg-blue-50 text-blue-700 ring-blue-100',
-    amber: 'bg-amber-50 text-amber-700 ring-amber-100',
-    green: 'bg-green-50 text-green-700 ring-green-100',
-    red: 'bg-red-50 text-red-700 ring-red-100',
-    slate: 'bg-slate-100 text-slate-600 ring-slate-200'
+    blue: 'bg-cyan-400/10 text-cyan-200 ring-cyan-400/25',
+    amber: 'bg-amber-400/10 text-amber-200 ring-amber-400/25',
+    green: 'bg-emerald-400/10 text-emerald-200 ring-emerald-400/25',
+    red: 'bg-red-400/10 text-red-200 ring-red-400/25',
+    slate: 'bg-slate-800 text-slate-300 ring-slate-800'
   };
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.08)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_30px_rgba(15,23,42,0.08)]">
+    <section className="rounded-md border border-slate-200 bg-white p-5 shadow-sm">
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="text-[13px] font-medium text-slate-500">{label}</p>
-          <strong className="mt-2 block text-3xl font-semibold text-slate-950">{value}</strong>
+          <strong className="mt-2 block text-3xl font-semibold text-slate-50">{value}</strong>
           {hint ? <p className="mt-1 text-[13px] text-slate-500">{hint}</p> : null}
         </div>
         <span className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ring-1 ${tones[tone]}`}>
@@ -207,7 +217,7 @@ export function EmptyState({
 }) {
   return (
     <div className="grid place-items-center px-5 py-12 text-center">
-      <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-slate-500 ring-1 ring-slate-200">
+      <span className="inline-flex h-10 w-10 items-center justify-center rounded-md bg-slate-100 text-slate-500 ring-1 ring-slate-200">
         {icon}
       </span>
       <p className="mt-4 text-sm font-semibold text-slate-900">{title}</p>
@@ -219,7 +229,7 @@ export function EmptyState({
 export function LoadingState({ label = 'Carregando dados...' }: { label?: string }) {
   return (
     <div className="flex items-center gap-3 p-5 text-sm font-medium text-slate-500">
-      <Loader2 size={18} className="animate-spin text-blue-600" />
+      <Loader2 size={18} className="animate-spin text-sky-700" />
       {label}
     </div>
   );
@@ -229,7 +239,7 @@ export function LoadingSkeleton({ rows = 4 }: { rows?: number }) {
   return (
     <div className="grid gap-3 p-5" aria-label="Carregando">
       {Array.from({ length: rows }).map((_, index) => (
-        <div key={index} className="h-16 animate-pulse rounded-2xl bg-slate-100" />
+        <div key={index} className="h-16 animate-pulse rounded-md bg-slate-100" />
       ))}
     </div>
   );
@@ -237,7 +247,7 @@ export function LoadingSkeleton({ rows = 4 }: { rows?: number }) {
 
 export function ErrorState({ message }: { message: string }) {
   return (
-    <div className="flex items-start gap-3 rounded-lg bg-red-50 p-4 text-sm font-medium text-red-700 ring-1 ring-red-200">
+    <div className="flex items-start gap-3 rounded-lg bg-red-400/10 p-4 text-sm font-medium text-red-200 ring-1 ring-red-400/25">
       <AlertTriangle size={18} className="mt-0.5 shrink-0" />
       {message}
     </div>
@@ -273,14 +283,14 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/20 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label={title}
       onMouseDown={onClose}
     >
       <Panel
-        className={`max-h-[92vh] w-full ${sizes[size]} overflow-y-auto p-5 shadow-2xl shadow-slate-950/20`}
+        className={`max-h-[92vh] w-full ${sizes[size]} overflow-y-auto p-5 shadow-xl shadow-slate-950/10`}
         onMouseDown={(event) => event.stopPropagation()}
       >
         <div className="mb-4 flex items-start justify-between gap-4">
@@ -333,7 +343,7 @@ export function FilterDrawer({
 }) {
   return (
     <Modal title={title} onClose={onClose} size="lg">
-      {description ? <p className="-mt-2 mb-5 text-sm text-slate-500">{description}</p> : null}
+      {description ? <p className="-mt-2 mb-5 text-sm text-slate-600">{description}</p> : null}
       <div className="grid gap-4 sm:grid-cols-2">{children}</div>
       <div className="mt-6 flex flex-col-reverse gap-2 border-t border-slate-200 pt-4 sm:flex-row sm:justify-between">
         <Button type="button" variant="ghost" onClick={onClear}>
@@ -369,7 +379,7 @@ export function ActiveFilters({
         <button
           key={filter.key}
           type="button"
-          className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600 ring-1 ring-slate-200 transition hover:bg-slate-200"
+          className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 ring-1 ring-slate-200 transition hover:bg-slate-200"
           onClick={() => onRemove(filter.key)}
         >
           {filter.label}: {filter.value}

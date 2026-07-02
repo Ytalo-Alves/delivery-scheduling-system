@@ -95,4 +95,12 @@ export class UsersService {
     if (!user) throw new AppError(404, 'Usuario nao encontrado', 'USER_NOT_FOUND');
     return toPublicUser(user);
   }
+
+  async activate(actor: AuthUser, id: string) {
+    this.ensureAdmin(actor);
+
+    const user = await this.repositories.users.activate(id);
+    if (!user) throw new AppError(404, 'Usuario nao encontrado', 'USER_NOT_FOUND');
+    return toPublicUser(user);
+  }
 }

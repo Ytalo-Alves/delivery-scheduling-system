@@ -4,6 +4,7 @@ import { registerErrorHandler } from './errors.js';
 import type { AppContext } from './http/context.js';
 import { registerAuthRoutes } from './routes/auth.routes.js';
 import { registerDashboardRoutes } from './routes/dashboard.routes.js';
+import { registerDriverRoutes } from './routes/drivers.routes.js';
 import { registerNotificationRoutes } from './routes/notifications.routes.js';
 import { registerReportRoutes } from './routes/reports.routes.js';
 import { registerScheduleRoutes } from './routes/schedules.routes.js';
@@ -45,6 +46,7 @@ export async function buildApp(context: AppContext) {
   registerScheduleRoutes(app, context);
   registerReportRoutes(app, context);
   registerNotificationRoutes(app, context);
+  registerDriverRoutes(app, context);
   registerDashboardRoutes(app, context);
 
   return app;

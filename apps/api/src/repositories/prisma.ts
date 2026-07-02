@@ -1,5 +1,6 @@
 import type { PrismaClient } from '@prisma/client';
 import type {
+  Driver,
   Notification,
   Schedule,
   ScheduleFilters,
@@ -14,6 +15,7 @@ import type {
   NotificationFilters,
   Repositories,
   UpdateScheduleRecord,
+  UpsertDriverRecord,
   UpdateUserRecord
 } from './index.js';
 
@@ -63,6 +65,14 @@ function toSchedule(schedule: {
   cancellation_reason: string | null;
   rescheduled_from_date: Date | null;
   rescheduled_from_time: string | null;
+  dock: string | null;
+  vehicle_plate: string | null;
+  driver_name: string | null;
+  gate_notes: string | null;
+  driver_id: string | null;
+  checked_in_at: Date | null;
+  receiving_started_at: Date | null;
+  completed_at: Date | null;
   client_id: string;
   approved_by: string | null;
   created_at: Date;
@@ -74,8 +84,27 @@ function toSchedule(schedule: {
     requested_date: schedule.requested_date.toISOString().slice(0, 10),
     status: schedule.status as Schedule['status'],
     rescheduled_from_date: ymd(schedule.rescheduled_from_date),
+    checked_in_at: schedule.checked_in_at ? iso(schedule.checked_in_at) : null,
+    receiving_started_at: schedule.receiving_started_at ? iso(schedule.receiving_started_at) : null,
+    completed_at: schedule.completed_at ? iso(schedule.completed_at) : null,
     created_at: iso(schedule.created_at),
     updated_at: iso(schedule.updated_at)
+  };
+}
+
+function toDriver(driver: {
+  id: string;
+  name: string;
+  document: string;
+  phone: string | null;
+  photo_url: string | null;
+  created_at: Date;
+  updated_at: Date;
+}): Driver {
+  return {
+    ...driver,
+    created_at: iso(driver.created_at),
+    updated_at: iso(driver.updated_at)
   };
 }
 
@@ -162,6 +191,13 @@ export class PrismaRepositories implements Repositories {
     deactivate: async (id: string) => {
       const user = await this.prisma.user
         .update({ where: { id }, data: { is_active: false } })
+        .catch(() => null);
+      return user ? toUser(user) : null;
+    },
+
+    activate: async (id: string) => {
+      const user = await this.prisma.user
+        .update({ where: { id }, data: { is_active: true } })
         .catch(() => null);
       return user ? toUser(user) : null;
     }
@@ -270,6 +306,31 @@ export class PrismaRepositories implements Repositories {
         orderBy: { sent_at: 'desc' }
       });
       return notifications.map(toNotification);
+    }
+  };
+
+  drivers = {
+    findByDocument: async (document: string) => {
+      const driver = await this.prisma.driver.findUnique({ where: { document } });
+      return driver ? toDriver(driver) : null;
+    },
+
+    upsert: async (data: UpsertDriverRecord) => {
+      const driver = await this.prisma.driver.upsert({
+        where: { document: data.document },
+        update: {
+          name: data.name,
+          phone: data.phone ?? null,
+          ...(data.photo_url ? { photo_url: data.photo_url } : {})
+        },
+        create: {
+          name: data.name,
+          document: data.document,
+          phone: data.phone ?? null,
+          photo_url: data.photo_url ?? null
+        }
+      });
+      return toDriver(driver);
     }
   };
 }

@@ -13,6 +13,8 @@ export type User = {
 export type ScheduleStatus =
   | 'PENDING'
   | 'APPROVED'
+  | 'CHECKED_IN'
+  | 'RECEIVING'
   | 'REJECTED'
   | 'RESCHEDULED'
   | 'CANCELED'
@@ -36,11 +38,29 @@ export type Schedule = {
   cancellation_reason: string | null;
   rescheduled_from_date: string | null;
   rescheduled_from_time: string | null;
+  dock: string | null;
+  vehicle_plate: string | null;
+  driver_name: string | null;
+  gate_notes: string | null;
+  driver_id: string | null;
+  checked_in_at: string | null;
+  receiving_started_at: string | null;
+  completed_at: string | null;
   client_id: string;
   approved_by: string | null;
   created_at: string;
   updated_at: string;
   histories?: ScheduleHistory[];
+};
+
+export type Driver = {
+  id: string;
+  name: string;
+  document: string;
+  phone: string | null;
+  photo_url: string | null;
+  created_at: string;
+  updated_at: string;
 };
 
 export type ScheduleHistory = {
@@ -69,13 +89,32 @@ export type Notification = {
 export type DashboardData = {
   totals: {
     today: number;
+    month: number;
     pending: number;
     approved: number;
+    checked_in: number;
+    receiving: number;
+    completed: number;
     canceled: number;
     future: number;
+    month_received: number;
+    month_received_volumes: number;
+    month_received_items: number;
+    average_receiving_minutes: number;
+  };
+  analytics: {
+    status_distribution: { label: string; value: number }[];
+    performance: { label: string; value: number }[];
+  };
+  detail_lists: {
+    today_schedules: Schedule[];
+    month_schedules: Schedule[];
+    received_month_schedules: Schedule[];
+    receiving_time_schedules: (Schedule & { receiving_minutes: number })[];
   };
   latest_requests: Schedule[];
   next_deliveries: Schedule[];
+  operational_board: Schedule[];
 };
 
 export type ReportData = {
@@ -83,6 +122,8 @@ export type ReportData = {
   totals: {
     total: number;
     approved: number;
+    checked_in: number;
+    receiving: number;
     rejected: number;
     canceled: number;
     rescheduled: number;

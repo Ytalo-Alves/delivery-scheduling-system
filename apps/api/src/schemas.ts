@@ -73,6 +73,29 @@ export const approveSchema = z.object({
   notes: z.string().trim().max(1000).optional()
 });
 
+export const checkInSchema = z.object({
+  vehicle_plate: z.string().trim().min(3).max(20),
+  driver_name: z.string().trim().min(2).max(120),
+  driver_document: z.string().trim().min(3).max(40),
+  driver_phone: z.string().trim().max(40).optional(),
+  driver_photo_url: z.string().trim().max(1000).optional(),
+  dock: z.string().trim().min(1).max(40).optional(),
+  notes: z.string().trim().max(1000).optional()
+});
+
+export const driverQuerySchema = z.object({
+  document: z.string().trim().min(3).max(40)
+});
+
+export const startReceivingSchema = z.object({
+  dock: z.string().trim().min(1).max(40),
+  notes: z.string().trim().max(1000).optional()
+});
+
+export const completeScheduleSchema = z.object({
+  notes: z.string().trim().max(1000).optional()
+});
+
 export const scheduleQuerySchema = z.object({
   status: z.enum(SCHEDULE_STATUSES).optional(),
   client_id: z.string().optional(),

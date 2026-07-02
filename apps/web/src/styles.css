@@ -3,14 +3,15 @@
 @tailwind utilities;
 
 :root {
-  color: #0f172a;
-  background: #f8fafc;
+  color: #1e293b;
+  background: #f4f6f8;
 }
 
 body {
   margin: 0;
-  min-width: 320px;
+  min-width: 1100px;
   min-height: 100vh;
+  background: #f3f4f6;
 }
 
 button,
@@ -18,4 +19,81 @@ input,
 select,
 textarea {
   font: inherit;
+}
+
+.login-submit {
+  background: #0369a1;
+  color: #ffffff;
+}
+
+.login-submit:hover:not(:disabled) {
+  background: #075985;
+}
+
+.app-simple .rounded-2xl {
+  border-radius: 8px;
+}
+
+.app-simple .rounded-xl {
+  border-radius: 6px;
+}
+
+.app-simple .border-slate-800,
+.app-simple .ring-slate-800,
+.app-simple .ring-white\/10 {
+  border-color: #d1d5db;
+  --tw-ring-color: #d1d5db;
+}
+
+.app-simple .bg-slate-950,
+.app-simple .bg-slate-900,
+.app-simple .bg-slate-900\/55,
+.app-simple .bg-slate-900\/60,
+.app-simple .bg-slate-800 {
+  background: #ffffff;
+}
+
+.app-simple .text-slate-50,
+.app-simple .text-slate-100,
+.app-simple .text-slate-200,
+.app-simple .text-slate-300 {
+  color: #111827;
+}
+
+.app-simple .text-slate-400,
+.app-simple .text-slate-500 {
+  color: #64748b;
+}
+
+.app-simple .placeholder\:text-slate-600::placeholder {
+  color: #94a3b8;
+}
+
+.app-simple input,
+.app-simple select,
+.app-simple textarea {
+  background: #ffffff;
+  color: #111827;
+  border-color: #cbd5e1;
+}
+
+.app-simple input:disabled {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.app-simple table thead {
+  background: #f8fafc;
+  color: #475569;
+}
+
+.app-simple table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.app-simple .shadow-\[0_18px_45px_rgba\(0\,0\,0\,0\.28\)\],
+.app-simple .shadow-\[0_18px_45px_rgba\(0\,0\,0\,0\.16\)\],
+.app-simple .shadow-\[0_22px_50px_rgba\(0\,0\,0\,0\.35\)\],
+.app-simple .shadow-\[0_22px_50px_rgba\(0\,0\,0\,0\.38\)\] {
+  box-shadow: none;
 }

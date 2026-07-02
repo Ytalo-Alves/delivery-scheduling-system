@@ -1,6 +1,7 @@
 import axios from 'axios';
 
-const apiBaseUrl = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://127.0.0.1:3333' : undefined);
+const desktopApiUrl = typeof window !== 'undefined' ? window.deliveryDesktop?.apiUrl : undefined;
+const apiBaseUrl = import.meta.env.VITE_API_URL || desktopApiUrl || (import.meta.env.DEV ? 'http://127.0.0.1:3333' : undefined);
 
 export const api = axios.create({
   baseURL: apiBaseUrl

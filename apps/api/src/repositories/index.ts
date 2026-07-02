@@ -1,4 +1,5 @@
 import type {
+  Driver,
   Notification,
   NotificationStatus,
   NotificationType,
@@ -29,6 +30,14 @@ export type CreateScheduleRecord = Omit<
   | 'cancellation_reason'
   | 'rescheduled_from_date'
   | 'rescheduled_from_time'
+  | 'dock'
+  | 'vehicle_plate'
+  | 'driver_name'
+  | 'gate_notes'
+  | 'driver_id'
+  | 'checked_in_at'
+  | 'receiving_started_at'
+  | 'completed_at'
   | 'approved_by'
   | 'created_at'
   | 'updated_at'
@@ -51,6 +60,13 @@ export type CreateNotificationRecord = {
   status: NotificationStatus;
 };
 
+export type UpsertDriverRecord = {
+  name: string;
+  document: string;
+  phone?: string | null;
+  photo_url?: string | null;
+};
+
 export type NotificationFilters = {
   client_id?: string;
   schedule_id?: string;
@@ -63,6 +79,7 @@ export interface UserRepository {
   findById(id: string): Promise<User | null>;
   list(): Promise<User[]>;
   update(id: string, data: UpdateUserRecord): Promise<User | null>;
+  activate(id: string): Promise<User | null>;
   deactivate(id: string): Promise<User | null>;
 }
 
@@ -83,9 +100,15 @@ export interface NotificationRepository {
   list(filters?: NotificationFilters): Promise<Notification[]>;
 }
 
+export interface DriverRepository {
+  findByDocument(document: string): Promise<Driver | null>;
+  upsert(data: UpsertDriverRecord): Promise<Driver>;
+}
+
 export type Repositories = {
   users: UserRepository;
   schedules: ScheduleRepository;
   histories: HistoryRepository;
   notifications: NotificationRepository;
+  drivers: DriverRepository;
 };

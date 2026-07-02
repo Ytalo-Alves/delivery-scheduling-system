@@ -30,4 +30,9 @@ export function registerUserRoutes(app: FastifyInstance, context: AppContext) {
     const params = idParamSchema.parse(request.params);
     return service.deactivate(currentUser(request), params.id);
   });
+
+  app.patch('/users/:id/activate', { preHandler: authGuard(context, ['ADMIN']) }, async (request) => {
+    const params = idParamSchema.parse(request.params);
+    return service.activate(currentUser(request), params.id);
+  });
 }

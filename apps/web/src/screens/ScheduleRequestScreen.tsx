@@ -1,45 +1,56 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CalendarClock, Check, FileText, PackageCheck, Send, UploadCloud, UserRound } from 'lucide-react';
-import { useState } from 'react';
+import { CalendarClock, ChevronLeft, ChevronRight, PackageCheck, Send, UploadCloud, UserRound } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { api, getApiError } from '../api';
-import { Button, Field, Input, Panel, Select, StatusBadge, Textarea } from '../components/ui';
+import { Button, Field, Input, Modal, Panel, Select, Textarea } from '../components/ui';
+import { storeInvoiceFile } from '../invoiceFiles';
+import {
+  getDayCapacity,
+  getDayTimeSlots,
+  loadCalendarConfig,
+  weekDays
+} from '../scheduleWindows';
+import type { CalendarConfig } from '../scheduleWindows';
+import type { Schedule } from '../types';
+import { formatDate } from '../utils';
 
 const scheduleSchema = z.object({
-  supplier_name: z.string().min(2, 'Informe o nome do fornecedor para continuar.'),
-  order_number: z.string().min(1, 'Informe o número do pedido ou nota para identificar a entrega.'),
-  cargo_type: z.string().min(2, 'Informe o tipo de mercadoria transportada.'),
+  supplier_name: z.string().min(2, 'Informe o nome do fornecedor.'),
+  order_number: z.string().min(1, 'Informe o pedido ou nota fiscal.'),
+  cargo_type: z.string().min(2, 'Informe o tipo de mercadoria.'),
   load_type: z.enum(['PALETIZADA', 'BATIDA']),
-  requested_date: z.string().min(1, 'Escolha uma data disponível para o agendamento.'),
-  requested_time: z.string().min(1, 'Informe um horário disponível para concluir o agendamento.'),
+  requested_date: z.string().min(1, 'Escolha a data desejada.'),
+  requested_time: z.string().min(1, 'Escolha o horario desejado.'),
   quantity_volumes: z.coerce.number().int().positive('Informe a quantidade de volumes.'),
   quantity_items: z.coerce.number().int().positive('Informe a quantidade de itens.'),
-  invoice_file_url: z.string().min(1, 'Anexe ou informe a nota fiscal antes de confirmar.'),
+  invoice_file_url: z.string().min(1, 'Anexe a nota fiscal.'),
   observations: z.string().optional()
 });
 
 type ScheduleForm = z.infer<typeof scheduleSchema>;
-type Step = 0 | 1 | 2 | 3;
 
-const steps = [
-  { title: 'Fornecedor', icon: UserRound, fields: ['supplier_name', 'order_number'] as const },
-  { title: 'Entrega', icon: PackageCheck, fields: ['cargo_type', 'load_type', 'quantity_volumes', 'quantity_items', 'invoice_file_url'] as const },
-  { title: 'Horário', icon: CalendarClock, fields: ['requested_date', 'requested_time'] as const },
-  { title: 'Confirmação', icon: Check, fields: [] as const }
-];
+type DateAvailability = {
+  date: string;
+  label: string;
+  availableSlots: number;
+};
 
-const timeSlots = [
-  { value: '08:00', status: 'Disponível' },
-  { value: '09:00', status: 'Ocupado', disabled: true },
-  { value: '10:00', status: 'Disponível' },
-  { value: '11:00', status: 'Disponível' },
-  { value: '13:00', status: 'Ocupado', disabled: true },
-  { value: '14:00', status: 'Disponível' },
-  { value: '15:00', status: 'Disponível' },
-  { value: '16:00', status: 'Disponível' }
-];
+type TimeAvailability = {
+  time: string;
+  remaining: number;
+};
+
+type CalendarDay = {
+  key: string;
+  date: Date;
+  inMonth: boolean;
+};
+
+const availabilityHorizonDays = 45;
+const blockingStatuses = new Set<Schedule['status']>(['PENDING', 'APPROVED', 'CHECKED_IN', 'RECEIVING', 'COMPLETED']);
 
 export function ScheduleRequestScreen({
   onSuccess,
@@ -48,15 +59,20 @@ export function ScheduleRequestScreen({
   onSuccess: (message: string) => void;
   onError: (message: string) => void;
 }) {
-  const [step, setStep] = useState<Step>(0);
   const [fileName, setFileName] = useState('');
+  const [schedules, setSchedules] = useState<Schedule[]>([]);
+  const [availabilityLoading, setAvailabilityLoading] = useState(true);
+  const [calendarConfig, setCalendarConfig] = useState<CalendarConfig>(() => loadCalendarConfig());
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
+  const [pickerMonth, setPickerMonth] = useState(() => startOfMonth(new Date()));
+  const [reviewData, setReviewData] = useState<ScheduleForm | null>(null);
+  const [sending, setSending] = useState(false);
   const {
     register,
     handleSubmit,
     setValue,
-    trigger,
-    watch,
     reset,
+    watch,
     formState: { errors, isSubmitting }
   } = useForm<ScheduleForm>({
     resolver: zodResolver(scheduleSchema),
@@ -64,232 +80,493 @@ export function ScheduleRequestScreen({
       load_type: 'PALETIZADA',
       quantity_volumes: 1,
       quantity_items: 1,
-      invoice_file_url: ''
+      invoice_file_url: '',
+      requested_date: '',
+      requested_time: ''
     }
   });
-  const preview = watch();
 
-  async function goNext() {
-    const valid = await trigger(steps[step].fields);
-    if (valid) setStep((Math.min(step + 1, 3) as Step));
+  const selectedDate = watch('requested_date');
+  const selectedTime = watch('requested_time');
+  const selectedDayConfig = selectedDate ? calendarConfig[parseDateKey(selectedDate).getDay()] : null;
+  const availableDates = useMemo(
+    () => buildAvailableDates(calendarConfig, schedules, availabilityHorizonDays),
+    [calendarConfig, schedules]
+  );
+  const availableTimes = useMemo(
+    () => (selectedDate ? getAvailableTimesForDate(selectedDate, calendarConfig, schedules) : []),
+    [calendarConfig, schedules, selectedDate]
+  );
+  const availabilityByDate = useMemo(() => {
+    return availableDates.reduce<Record<string, DateAvailability>>((acc, item) => {
+      acc[item.date] = item;
+      return acc;
+    }, {});
+  }, [availableDates]);
+
+  useEffect(() => {
+    setAvailabilityLoading(true);
+    api
+      .get<Schedule[]>('/schedules')
+      .then((response) => setSchedules(response.data))
+      .catch((error) => onError(getApiError(error)))
+      .finally(() => setAvailabilityLoading(false));
+  }, [onError]);
+
+  useEffect(() => {
+    const refreshCalendarConfig = () => setCalendarConfig(loadCalendarConfig());
+    window.addEventListener('storage', refreshCalendarConfig);
+    window.addEventListener('focus', refreshCalendarConfig);
+    return () => {
+      window.removeEventListener('storage', refreshCalendarConfig);
+      window.removeEventListener('focus', refreshCalendarConfig);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (selectedDate && !availableDates.some((item) => item.date === selectedDate)) {
+      setValue('requested_date', '', { shouldValidate: true });
+      setValue('requested_time', '', { shouldValidate: true });
+      return;
+    }
+
+    if (selectedTime && !availableTimes.some((slot) => slot.time === selectedTime)) {
+      setValue('requested_time', '', { shouldValidate: true });
+    }
+  }, [availableDates, availableTimes, selectedDate, selectedTime, setValue]);
+
+  function openReview(data: ScheduleForm) {
+    setReviewData(data);
   }
 
   async function submit(data: ScheduleForm) {
+    const slotIsAvailable = getAvailableTimesForDate(data.requested_date, calendarConfig, schedules).some(
+      (slot) => slot.time === data.requested_time
+    );
+
+    if (!slotIsAvailable) {
+      onError('A janela selecionada nao esta mais disponivel. Escolha outro horario.');
+      return;
+    }
+
     try {
-      await api.post('/schedules', data);
+      setSending(true);
+      const response = await api.post<Schedule>('/schedules', data);
       reset();
       setFileName('');
-      setStep(0);
-      onSuccess('Agendamento criado com sucesso. A entrega foi registrada para a data e horário selecionados.');
+      setReviewData(null);
+      setSchedules((current) => [...current, response.data]);
+      onSuccess('Solicitação enviada. A operação irá confirmar a janela.');
     } catch (error) {
       onError(getApiError(error));
+    } finally {
+      setSending(false);
     }
   }
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-      <Panel className="overflow-hidden">
-        <header className="border-b border-slate-200 px-5 py-5">
-          <div className="flex items-center gap-3">
-            <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-50 text-blue-700 ring-1 ring-blue-100">
-              <FileText size={22} />
-            </span>
-            <div>
-              <h2 className="text-lg font-semibold text-slate-950">Solicitar agendamento</h2>
-              <p className="text-sm text-slate-500">Preencha em etapas e revise antes de enviar para aprovação.</p>
-            </div>
+    <div className="grid gap-5">
+      <form className="grid gap-5" onSubmit={handleSubmit(openReview)} noValidate>
+        <Panel className="overflow-hidden">
+          <SectionHeader
+            icon={<UserRound size={19} />}
+            title="1. Quem está entregando"
+            description="Dados usados pela operação para localizar a entrega na chegada."
+          />
+          <div className="grid gap-4 p-5 md:grid-cols-2">
+            <Field label="Fornecedor" error={errors.supplier_name?.message}>
+              <Input placeholder="Ex.: Transportes Alfa" {...register('supplier_name')} />
+            </Field>
+            <Field label="Pedido ou nota fiscal" error={errors.order_number?.message}>
+              <Input placeholder="Ex.: NF-1024" {...register('order_number')} />
+            </Field>
           </div>
-          <Stepper current={step} />
-        </header>
+        </Panel>
 
-        <form className="grid gap-6 p-5" onSubmit={handleSubmit(submit)}>
-          {step === 0 ? (
-            <section className="grid gap-4 lg:grid-cols-2">
-              <SectionTitle icon={<UserRound size={18} />} title="Dados do fornecedor" />
-              <Field label="Nome do fornecedor" error={errors.supplier_name?.message}>
-                <Input placeholder="Ex: Transportes Alfa" {...register('supplier_name')} />
-              </Field>
-              <Field label="Número do pedido ou nota" error={errors.order_number?.message}>
-                <Input placeholder="Ex: PED-1024" {...register('order_number')} />
-              </Field>
-              <Field label="Responsável">
-                <Input placeholder="Nome do contato" disabled />
-              </Field>
-              <Field label="Contato">
-                <Input placeholder="Telefone ou e-mail" disabled />
-              </Field>
-            </section>
-          ) : null}
+        <Panel className="overflow-hidden">
+          <SectionHeader
+            icon={<PackageCheck size={19} />}
+            title="2. O que será entregue"
+            description="Informe volume, itens e tipo de movimentação para a portaria preparar o recebimento."
+          />
+          <div className="grid gap-4 p-5 md:grid-cols-2">
+            <Field label="Tipo de mercadoria" error={errors.cargo_type?.message}>
+              <Input placeholder="Ex.: Alimentos secos" {...register('cargo_type')} />
+            </Field>
+            <Field label="Movimentação" error={errors.load_type?.message}>
+              <Select {...register('load_type')}>
+                <option value="PALETIZADA">Paletizada</option>
+                <option value="BATIDA">Batida</option>
+              </Select>
+            </Field>
+            <Field label="Volumes" error={errors.quantity_volumes?.message}>
+              <Input type="number" min={1} {...register('quantity_volumes')} />
+            </Field>
+            <Field label="Itens" error={errors.quantity_items?.message}>
+              <Input type="number" min={1} {...register('quantity_items')} />
+            </Field>
+            <Field label="Nota fiscal" error={errors.invoice_file_url?.message}>
+              <div className="relative rounded-md border border-dashed border-slate-300 bg-slate-50 p-4 text-center transition hover:border-sky-700">
+                <UploadCloud className="mx-auto text-sky-700" size={24} />
+                <p className="mt-2 text-sm font-medium text-slate-800">{fileName || 'Selecionar arquivo'}</p>
+                <p className="mt-1 text-xs text-slate-500">PDF, XML, JPG ou PNG</p>
+                <Input
+                  className="absolute inset-0 h-full cursor-pointer opacity-0"
+                  type="file"
+                  accept=".pdf,.xml,.jpg,.jpeg,.png"
+                  onChange={async (event) => {
+                    const file = event.target.files?.[0];
+                    setFileName(file?.name ?? '');
+                    if (!file) {
+                      setValue('invoice_file_url', '', { shouldValidate: true });
+                      return;
+                    }
 
-          {step === 1 ? (
-            <section className="grid gap-4 lg:grid-cols-2">
-              <SectionTitle icon={<PackageCheck size={18} />} title="Dados da entrega" />
-              <Field label="Tipo de mercadoria" error={errors.cargo_type?.message}>
-                <Input placeholder="Ex: Alimentos secos" {...register('cargo_type')} />
-              </Field>
-              <Field label="Tipo de veículo / movimentação" error={errors.load_type?.message}>
-                <Select {...register('load_type')}>
-                  <option value="PALETIZADA">Paletizada</option>
-                  <option value="BATIDA">Batida</option>
-                </Select>
-              </Field>
-              <Field label="Quantidade de volumes" error={errors.quantity_volumes?.message}>
-                <Input type="number" min={1} {...register('quantity_volumes')} />
-              </Field>
-              <Field label="Quantidade de itens" error={errors.quantity_items?.message}>
-                <Input type="number" min={1} {...register('quantity_items')} />
-              </Field>
-              <Field label="Nota fiscal" error={errors.invoice_file_url?.message}>
-                <div className="relative rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-5 text-center transition hover:border-blue-400 hover:bg-blue-50/40">
-                  <UploadCloud className="mx-auto text-blue-600" size={26} />
-                  <p className="mt-2 text-sm font-medium text-slate-900">{fileName || 'Selecionar arquivo da nota fiscal'}</p>
-                  <p className="mt-1 text-xs text-slate-500">PDF, XML, JPG ou PNG</p>
-                  <Input
-                    className="absolute inset-0 h-full cursor-pointer opacity-0"
-                    type="file"
-                    accept=".pdf,.xml,.jpg,.jpeg,.png"
-                    onChange={(event) => {
-                      const file = event.target.files?.[0];
-                      const value = file ? `invoice://${file.name}` : '';
-                      setFileName(file?.name ?? '');
-                      setValue('invoice_file_url', value, { shouldValidate: true });
-                    }}
-                  />
-                </div>
-              </Field>
-              <input type="hidden" {...register('invoice_file_url')} />
-              <Field label="Observações">
-                <Textarea placeholder="Instrução de descarga, restrição operacional ou doca preferencial" {...register('observations')} />
-              </Field>
-            </section>
-          ) : null}
-
-          {step === 2 ? (
-            <section className="grid gap-5">
-              <SectionTitle icon={<CalendarClock size={18} />} title="Data, horário e doca" />
-              <div className="grid gap-4 lg:grid-cols-2">
-                <Field label="Data desejada" error={errors.requested_date?.message}>
-                  <Input type="date" {...register('requested_date')} />
-                </Field>
-                <Field label="Doca">
-                  <Input value="A definir pela operação" disabled />
-                </Field>
+                    try {
+                      const invoiceUrl = await storeInvoiceFile(file);
+                      setValue('invoice_file_url', invoiceUrl, { shouldValidate: true });
+                    } catch {
+                      setFileName('');
+                      setValue('invoice_file_url', '', { shouldValidate: true });
+                      onError('Nao foi possivel anexar a nota fiscal. Tente selecionar o arquivo novamente.');
+                    }
+                  }}
+                />
               </div>
-              <Field label="Horário disponível" error={errors.requested_time?.message}>
-                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                  {timeSlots.map((slot) => (
-                    <button
-                      key={slot.value}
-                      type="button"
-                      disabled={slot.disabled}
-                      onClick={() => setValue('requested_time', slot.value, { shouldValidate: true })}
-                      className={`rounded-2xl border p-3 text-left transition focus:outline-none focus:ring-4 focus:ring-blue-100 disabled:cursor-not-allowed disabled:opacity-55 ${
-                        preview.requested_time === slot.value
-                          ? 'border-blue-500 bg-blue-50 text-blue-800'
-                          : 'border-slate-200 bg-white text-slate-700 hover:border-blue-200 hover:bg-blue-50/50'
-                      }`}
-                    >
-                      <span className="block text-sm font-semibold">{slot.value}</span>
-                      <span className="text-xs text-slate-500">{slot.status}</span>
-                    </button>
-                  ))}
-                </div>
-              </Field>
-            </section>
-          ) : null}
-
-          {step === 3 ? <Confirmation preview={preview} fileName={fileName} /> : null}
-
-          <div className="flex flex-col-reverse gap-2 border-t border-slate-200 pt-5 sm:flex-row sm:justify-between">
-            <Button type="button" variant="secondary" disabled={step === 0 || isSubmitting} onClick={() => setStep((Math.max(step - 1, 0) as Step))}>
-              Voltar
-            </Button>
-            {step < 3 ? (
-              <Button type="button" onClick={goNext}>
-                Continuar
-              </Button>
-            ) : (
-              <Button type="submit" disabled={isSubmitting} loading={isSubmitting} icon={<Send size={18} />}>
-                Confirmar agendamento
-              </Button>
-            )}
+            </Field>
+            <input type="hidden" {...register('invoice_file_url')} />
+            <Field label="Observações">
+              <Textarea placeholder="Lacre, restrição, doca preferencial ou informação para a portaria" {...register('observations')} />
+            </Field>
           </div>
-        </form>
-      </Panel>
+        </Panel>
 
-      <Panel className="p-5 xl:sticky xl:top-8 xl:self-start">
-        <p className="text-xs font-medium uppercase tracking-[0.12em] text-blue-600">Resumo</p>
-        <h3 className="mt-2 text-lg font-semibold text-slate-950">Prévia do agendamento</h3>
-        <div className="mt-5 grid gap-3">
-          <ReviewItem label="Status inicial" value={<StatusBadge status="PENDING" />} />
-          <ReviewItem label="Fornecedor" value={preview.supplier_name || '-'} />
-          <ReviewItem label="Pedido / NF" value={preview.order_number || '-'} />
-          <ReviewItem label="Janela" value={`${preview.requested_date || '-'} ${preview.requested_time || ''}`} />
-          <ReviewItem label="Carga" value={preview.cargo_type || '-'} />
-          <ReviewItem label="Volumes / itens" value={`${preview.quantity_volumes || 0} / ${preview.quantity_items || 0}`} />
+        <Panel className="overflow-hidden">
+          <SectionHeader
+            icon={<CalendarClock size={19} />}
+            title="3. Quando deseja entregar"
+            description="Escolha uma data aberta e um horário disponível conforme a configuração da operação."
+          />
+          <div className="grid gap-5 p-5">
+            <Field label="Data desejada" error={errors.requested_date?.message}>
+              <input type="hidden" {...register('requested_date')} />
+              {availabilityLoading ? (
+                <AvailabilityNotice label="Carregando datas disponiveis..." />
+              ) : availableDates.length === 0 ? (
+                <AvailabilityNotice label="Nenhuma data disponivel na configuracao atual." />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPickerMonth(startOfMonth(selectedDate ? parseDateKey(selectedDate) : parseDateKey(availableDates[0].date)));
+                    setDatePickerOpen(true);
+                  }}
+                  className="flex min-h-11 w-full items-center justify-between gap-3 rounded-md border border-slate-300 bg-white px-3 text-left text-sm text-slate-900 transition hover:border-sky-300 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-sky-100"
+                >
+                  <span className={selectedDate ? 'font-semibold text-slate-950' : 'text-slate-500'}>
+                    {selectedDate ? formatDate(selectedDate) : 'Selecionar no calendario'}
+                  </span>
+                  <CalendarClock size={18} className="text-sky-700" />
+                </button>
+              )}
+            </Field>
+            <Field label="Horário sugerido" error={errors.requested_time?.message}>
+              <input type="hidden" {...register('requested_time')} />
+              {!selectedDate ? (
+                <AvailabilityNotice label="Escolha uma data para ver os horarios." />
+              ) : availableTimes.length === 0 ? (
+                <AvailabilityNotice label="Sem horarios disponiveis para esta data." />
+              ) : (
+                <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
+                  {availableTimes.map((slot) => {
+                    const selected = selectedTime === slot.time;
+                    return (
+                      <button
+                        key={slot.time}
+                        type="button"
+                        onClick={() => setValue('requested_time', slot.time, { shouldValidate: true })}
+                        className={`rounded-md border px-3 py-2 text-left transition focus:outline-none focus:ring-4 focus:ring-sky-100 ${
+                          selected
+                            ? 'border-sky-700 bg-sky-50 text-slate-950 ring-1 ring-sky-200'
+                            : 'border-slate-200 bg-white text-slate-700 hover:border-sky-300 hover:bg-slate-50'
+                        }`}
+                      >
+                        <span className="block text-sm font-semibold">{slot.time}</span>
+                        <span className="text-xs text-slate-500">{slot.remaining} vaga{slot.remaining === 1 ? '' : 's'}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </Field>
+            {selectedDayConfig ? (
+              <div className="rounded-md border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600 md:col-span-2">
+                Operação do dia: <strong className="font-semibold text-slate-950">{selectedDayConfig.startTime} às {selectedDayConfig.endTime}</strong>
+                {' '}com janelas de <strong className="font-semibold text-slate-950">{selectedDayConfig.windowMinutes} min</strong>
+                {' '}e <strong className="font-semibold text-slate-950">{selectedDayConfig.docks.length} doca{selectedDayConfig.docks.length === 1 ? '' : 's'}</strong>.
+              </div>
+            ) : null}
+          </div>
+        </Panel>
+
+        <div className="flex flex-col gap-3 rounded-md border border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-slate-600">
+            Ao enviar, sua solicitação fica pendente para confirmação da operação.
+          </p>
+          <Button type="submit" icon={<Send size={18} />} loading={isSubmitting || sending}>
+            Revisar solicitação
+          </Button>
         </div>
-      </Panel>
-    </div>
-  );
-}
+      </form>
 
-function Stepper({ current }: { current: Step }) {
-  return (
-    <div className="mt-6 grid gap-2 sm:grid-cols-4">
-      {steps.map((item, index) => {
-        const Icon = item.icon;
-        const active = index === current;
-        const done = index < current;
-        return (
-          <div key={item.title} className={`rounded-2xl border p-3 ${active ? 'border-blue-200 bg-blue-50' : 'border-slate-200 bg-white'}`}>
-            <div className="flex items-center gap-2">
-              <span className={`inline-flex h-8 w-8 items-center justify-center rounded-full ${done ? 'bg-green-600 text-white' : active ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-500'}`}>
-                {done ? <Check size={16} /> : <Icon size={16} />}
-              </span>
-              <div>
-                <p className="text-xs font-medium text-slate-500">{index + 1}</p>
-                <p className="text-sm font-semibold text-slate-950">{item.title}</p>
-              </div>
+      {datePickerOpen ? (
+        <DatePickerModal
+          availabilityByDate={availabilityByDate}
+          month={pickerMonth}
+          selectedDate={selectedDate}
+          onMonthChange={setPickerMonth}
+          onClose={() => setDatePickerOpen(false)}
+          onSelect={(date) => {
+            setValue('requested_date', date, { shouldValidate: true });
+            setValue('requested_time', '', { shouldValidate: true });
+            setDatePickerOpen(false);
+          }}
+        />
+      ) : null}
+
+      {reviewData ? (
+        <Modal title="Revisar solicitação" onClose={() => setReviewData(null)} size="lg">
+          <div className="grid gap-4">
+            <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900">
+              Confira os dados antes de enviar para a operação.
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <ReviewItem label="Fornecedor" value={reviewData.supplier_name} />
+              <ReviewItem label="Pedido / NF" value={reviewData.order_number} />
+              <ReviewItem label="Mercadoria" value={reviewData.cargo_type} />
+              <ReviewItem label="Movimentação" value={reviewData.load_type === 'PALETIZADA' ? 'Paletizada' : 'Batida'} />
+              <ReviewItem label="Volumes" value={reviewData.quantity_volumes} />
+              <ReviewItem label="Itens" value={reviewData.quantity_items} />
+              <ReviewItem label="Data" value={formatDate(reviewData.requested_date)} />
+              <ReviewItem label="Horário" value={reviewData.requested_time} />
+              <ReviewItem label="Nota fiscal" value={fileName || 'Arquivo selecionado'} />
+              <ReviewItem label="Observações" value={reviewData.observations || '-'} />
+            </div>
+
+            <div className="flex flex-col-reverse gap-2 border-t border-slate-200 pt-4 sm:flex-row sm:justify-end">
+              <Button type="button" variant="secondary" onClick={() => setReviewData(null)} disabled={sending}>
+                Voltar e editar
+              </Button>
+              <Button type="button" icon={<Send size={16} />} loading={sending} onClick={() => submit(reviewData)}>
+                Confirmar envio
+              </Button>
             </div>
           </div>
-        );
-      })}
+        </Modal>
+      ) : null}
     </div>
   );
 }
 
-function Confirmation({ preview, fileName }: { preview: Partial<ScheduleForm>; fileName: string }) {
+function DatePickerModal({
+  availabilityByDate,
+  month,
+  selectedDate,
+  onMonthChange,
+  onSelect,
+  onClose
+}: {
+  availabilityByDate: Record<string, DateAvailability>;
+  month: Date;
+  selectedDate: string;
+  onMonthChange: (date: Date) => void;
+  onSelect: (date: string) => void;
+  onClose: () => void;
+}) {
+  const days = buildCalendarGrid(month);
+  const monthLabel = month.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+
   return (
-    <section className="grid gap-4">
-      <SectionTitle icon={<Check size={18} />} title="Confirmação" />
-      <div className="grid gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2">
-        <ReviewItem label="Fornecedor" value={preview.supplier_name || '-'} />
-        <ReviewItem label="Data" value={preview.requested_date || '-'} />
-        <ReviewItem label="Horário" value={preview.requested_time || '-'} />
-        <ReviewItem label="Doca" value="A definir" />
-        <ReviewItem label="Mercadoria" value={preview.cargo_type || '-'} />
-        <ReviewItem label="Responsável" value="Cliente solicitante" />
-        <ReviewItem label="Nota fiscal" value={fileName || 'Pendente'} />
-        <ReviewItem label="Observações" value={preview.observations || '-'} />
+    <Modal title="Escolher data da entrega" onClose={onClose} size="lg">
+      <div className="grid gap-4">
+        <div className="flex items-center justify-between gap-3">
+          <Button type="button" variant="secondary" icon={<ChevronLeft size={16} />} onClick={() => onMonthChange(addMonths(month, -1))}>
+            Anterior
+          </Button>
+          <h3 className="text-base font-semibold capitalize text-slate-950">{monthLabel}</h3>
+          <Button type="button" variant="secondary" icon={<ChevronRight size={16} />} onClick={() => onMonthChange(addMonths(month, 1))}>
+            Próximo
+          </Button>
+        </div>
+
+        <div className="rounded-md border border-slate-200 bg-white">
+          <div className="grid grid-cols-7 border-b border-slate-200 text-center text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
+            {weekDays.map((day) => (
+              <div key={day.index} className="border-r border-slate-200 bg-slate-50 px-2 py-2 last:border-r-0">
+                {day.short}
+              </div>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-7">
+            {days.map((day) => {
+              const availability = availabilityByDate[day.key];
+              const available = Boolean(availability);
+              const selected = selectedDate === day.key;
+
+              return (
+                <button
+                  key={day.key}
+                  type="button"
+                  disabled={!available}
+                  onClick={() => onSelect(day.key)}
+                  className={`min-h-20 border-b border-r p-2 text-left transition last:border-r-0 focus:outline-none focus:ring-4 focus:ring-sky-100 disabled:cursor-not-allowed ${
+                    selected
+                      ? 'border-sky-300 bg-sky-100 text-slate-950'
+                      : available
+                        ? 'border-slate-200 bg-white text-slate-800 hover:bg-sky-50'
+                        : 'border-slate-200 bg-slate-50 text-slate-400'
+                  } ${day.inMonth ? '' : 'opacity-60'}`}
+                >
+                  <span className="block text-sm font-semibold">{day.date.getDate()}</span>
+                  <span className="mt-2 block text-[11px] font-medium leading-tight">
+                    {availability ? `${availability.availableSlots} horario${availability.availableSlots === 1 ? '' : 's'}` : 'Indisponivel'}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
-    </section>
+    </Modal>
   );
 }
 
-function SectionTitle({ icon, title }: { icon: ReactNode; title: string }) {
+function buildAvailableDates(config: CalendarConfig, schedules: Schedule[], horizonDays: number): DateAvailability[] {
+  const today = startOfDay(new Date());
+
+  return Array.from({ length: horizonDays }).reduce<DateAvailability[]>((acc, _, index) => {
+    const date = new Date(today);
+    date.setDate(today.getDate() + index);
+    const key = toDateKey(date);
+    const availableSlots = getAvailableTimesForDate(key, config, schedules).length;
+
+    if (availableSlots > 0) {
+      const dayLabel = weekDays[date.getDay()]?.short ?? '';
+      acc.push({
+        date: key,
+        label: `${dayLabel}, ${formatDate(key)}`,
+        availableSlots
+      });
+    }
+
+    return acc;
+  }, []);
+}
+
+function getAvailableTimesForDate(dateKey: string, config: CalendarConfig, schedules: Schedule[]): TimeAvailability[] {
+  const date = parseDateKey(dateKey);
+  const dayConfig = config[date.getDay()];
+  if (!dayConfig || getDayCapacity(dayConfig) === 0) return [];
+
+  const now = new Date();
+  return getDayTimeSlots(dayConfig)
+    .filter((time) => dateKey !== toDateKey(now) || timeToDate(dateKey, time) > now)
+    .map((time) => {
+      const occupied = countSchedulesAt(schedules, dateKey, time);
+      return {
+        time,
+        remaining: Math.max(dayConfig.docks.length - occupied, 0)
+      };
+    })
+    .filter((slot) => slot.remaining > 0);
+}
+
+function countSchedulesAt(schedules: Schedule[], date: string, time: string) {
+  return schedules.filter((schedule) => {
+    return (
+      schedule.requested_date === date &&
+      schedule.requested_time === time &&
+      blockingStatuses.has(schedule.status)
+    );
+  }).length;
+}
+
+function parseDateKey(value: string) {
+  const [year, month, day] = value.split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
+function toDateKey(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function buildCalendarGrid(month: Date): CalendarDay[] {
+  const firstDay = startOfMonth(month);
+  const gridStart = new Date(firstDay);
+  gridStart.setDate(firstDay.getDate() - firstDay.getDay());
+
+  return Array.from({ length: 42 }).map((_, index) => {
+    const date = new Date(gridStart);
+    date.setDate(gridStart.getDate() + index);
+    return {
+      key: toDateKey(date),
+      date,
+      inMonth: date.getMonth() === month.getMonth()
+    };
+  });
+}
+
+function addMonths(date: Date, amount: number) {
+  return new Date(date.getFullYear(), date.getMonth() + amount, 1);
+}
+
+function startOfMonth(date: Date) {
+  return new Date(date.getFullYear(), date.getMonth(), 1);
+}
+
+function startOfDay(date: Date) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+function timeToDate(dateKey: string, time: string) {
+  const date = parseDateKey(dateKey);
+  const [hours, minutes] = time.split(':').map(Number);
+  date.setHours(hours, minutes, 0, 0);
+  return date;
+}
+
+function AvailabilityNotice({ label }: { label: string }) {
   return (
-    <div className="flex items-center gap-2 lg:col-span-2">
-      <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600 ring-1 ring-blue-100">{icon}</span>
-      <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
+    <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-500">
+      {label}
     </div>
   );
 }
 
 function ReviewItem({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="rounded-xl bg-white p-3 ring-1 ring-slate-200">
-      <p className="text-xs font-medium uppercase tracking-[0.08em] text-slate-500">{label}</p>
-      <div className="mt-1 break-words text-sm font-medium text-slate-900">{value}</div>
+    <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
+      <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">{label}</p>
+      <div className="mt-1 break-words text-sm font-semibold text-slate-950">{value}</div>
     </div>
+  );
+}
+
+function SectionHeader({ icon, title, description }: { icon: ReactNode; title: string; description: string }) {
+  return (
+    <header className="flex items-start gap-3 border-b border-slate-200 bg-slate-50 px-5 py-4">
+      <span className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-sky-100 text-sky-800">
+        {icon}
+      </span>
+      <div>
+        <h2 className="text-base font-semibold text-slate-950">{title}</h2>
+        <p className="mt-1 text-sm text-slate-600">{description}</p>
+      </div>
+    </header>
   );
 }

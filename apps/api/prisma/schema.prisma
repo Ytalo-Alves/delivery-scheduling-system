@@ -21,6 +21,8 @@ enum LoadType {
 enum ScheduleStatus {
   PENDING
   APPROVED
+  CHECKED_IN
+  RECEIVING
   REJECTED
   RESCHEDULED
   CANCELED
@@ -76,6 +78,14 @@ model Schedule {
   cancellation_reason   String?
   rescheduled_from_date DateTime?      @db.Date
   rescheduled_from_time String?
+  dock                  String?
+  vehicle_plate         String?
+  driver_name           String?
+  gate_notes            String?
+  driver_id             String?
+  checked_in_at         DateTime?
+  receiving_started_at  DateTime?
+  completed_at          DateTime?
   client_id             String
   approved_by           String?
   created_at            DateTime       @default(now())
@@ -83,6 +93,7 @@ model Schedule {
 
   client        User              @relation("ClientSchedules", fields: [client_id], references: [id])
   approvedBy    User?             @relation("ApprovedSchedules", fields: [approved_by], references: [id])
+  driver        Driver?           @relation(fields: [driver_id], references: [id])
   histories     ScheduleHistory[]
   notifications Notification[]
 
@@ -91,6 +102,22 @@ model Schedule {
   @@index([requested_date])
   @@index([order_number])
   @@index([supplier_name])
+  @@index([driver_id])
+}
+
+model Driver {
+  id         String   @id @default(uuid())
+  name       String
+  document   String   @unique
+  phone      String?
+  photo_url  String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  schedules Schedule[]
+
+  @@index([name])
+  @@index([document])
 }
 
 model ScheduleHistory {

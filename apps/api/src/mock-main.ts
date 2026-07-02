@@ -41,7 +41,7 @@ async function main() {
   ];
 
   const app = await buildApp({
-    repositories: new MemoryRepositories({ users }),
+    repositories: new MemoryRepositories({ users, schedules: [] }),
     jwtSecret: 'mock-secret-with-at-least-32-characters',
     jwtExpiresIn: '1h',
     mailer: new NoopMailer()

@@ -1,9 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CalendarCheck, LockKeyhole, Route, ShieldCheck, Truck } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, LockKeyhole } from 'lucide-react';
+import { useId, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { api, getApiError } from '../api';
-import { Button, Field, Input, Panel } from '../components/ui';
+import { PortalAgendaIcon } from '../components/PortalAgendaIcon.js';
+import { appConfig } from '../config/appConfig.js';
 import type { User } from '../types';
 
 const loginSchema = z.object({
@@ -20,6 +22,12 @@ export function LoginScreen({
   onLogin: (token: string, user: User) => void;
   onError: (message: string) => void;
 }) {
+  const [showPassword, setShowPassword] = useState(false);
+  const emailId = useId();
+  const passwordId = useId();
+  const emailErrorId = useId();
+  const passwordErrorId = useId();
+
   const {
     register,
     handleSubmit,
@@ -38,55 +46,86 @@ export function LoginScreen({
   }
 
   return (
-    <main className="min-h-screen bg-[#eef1f6] p-4">
-      <div className="mx-auto grid min-h-[calc(100vh-2rem)] max-w-7xl overflow-hidden rounded-[32px] bg-white shadow-2xl shadow-slate-200/70 lg:grid-cols-[1.1fr_0.9fr]">
-        <section className="relative flex min-h-[560px] flex-col justify-between bg-slate-950 p-8 text-white lg:p-12">
-          <div>
-            <div className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-slate-950">
-              <Truck size={28} />
+    <main className="flex min-h-screen min-w-[1000px] items-center justify-center bg-slate-100 px-8 py-10 text-slate-800">
+      <section className="w-96 rounded-md border border-slate-300 bg-white shadow-sm">
+        <div className="border-b border-slate-300 px-6 py-5">
+          <div className="flex items-center gap-3">
+            <PortalAgendaIcon tone="mark" className="h-11 w-11 shrink-0" aria-hidden="true" />
+            <div>
+              <p className="text-base font-semibold text-sky-900">{appConfig.name}</p>
+              <p className="text-xs text-slate-500">Acesso ao sistema</p>
             </div>
-            <p className="mt-8 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium uppercase tracking-[0.16em] text-slate-300 ring-1 ring-white/10">
-              <Route size={14} />
-              DockFlow
-            </p>
-            <h1 className="mt-5 max-w-2xl text-5xl font-semibold tracking-[-0.06em] text-white sm:text-6xl">
-              Controle de entregas sem fila perdida.
-            </h1>
-            <p className="mt-5 max-w-xl text-lg leading-8 text-slate-300">
-              Agende, aprove e acompanhe janelas de recebimento com uma mesa operacional feita para velocidade.
-            </p>
           </div>
-          <div className="grid gap-3 text-sm font-medium text-slate-200 sm:grid-cols-3">
-            <span className="flex items-center gap-2 rounded-2xl bg-white/10 px-4 py-3 ring-1 ring-white/10"><ShieldCheck size={17} /> Perfis</span>
-            <span className="flex items-center gap-2 rounded-2xl bg-white/10 px-4 py-3 ring-1 ring-white/10"><CalendarCheck size={17} /> Agenda</span>
-            <span className="flex items-center gap-2 rounded-2xl bg-white/10 px-4 py-3 ring-1 ring-white/10"><Route size={17} /> Decisao</span>
-          </div>
-        </section>
+        </div>
 
-        <Panel className="flex items-center border-0 p-8 shadow-none lg:p-12">
-          <div className="w-full">
-          <div className="mb-6">
-            <div className="mb-3 inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-slate-700 ring-1 ring-slate-200">
-              <LockKeyhole size={22} />
+        <form className="grid gap-4 px-6 py-6" onSubmit={handleSubmit(submit)} noValidate>
+          <div className="grid gap-1.5">
+            <label htmlFor={emailId} className="text-sm font-medium text-slate-800">
+              Email
+            </label>
+            <input
+              id={emailId}
+              className="h-11 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-sky-700 focus:ring-4 focus:ring-sky-100"
+              type="email"
+              autoComplete="email"
+              placeholder="usuario@empresa.com"
+              aria-invalid={Boolean(errors.email)}
+              aria-describedby={errors.email ? emailErrorId : undefined}
+              {...register('email')}
+            />
+            {errors.email?.message ? (
+              <span id={emailErrorId} className="text-xs font-medium text-red-700">
+                {errors.email.message}
+              </span>
+            ) : null}
+          </div>
+
+          <div className="grid gap-1.5">
+            <label htmlFor={passwordId} className="text-sm font-medium text-slate-800">
+              Senha
+            </label>
+            <div className="flex h-11 rounded-md border border-slate-300 bg-white transition focus-within:border-sky-700 focus-within:ring-4 focus-within:ring-sky-100">
+              <input
+                id={passwordId}
+                className="min-w-0 flex-1 rounded-md bg-transparent px-3 text-sm text-slate-800 outline-none placeholder:text-slate-400"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                placeholder="Senha"
+                aria-invalid={Boolean(errors.password)}
+                aria-describedby={errors.password ? passwordErrorId : undefined}
+                {...register('password')}
+              />
+              <button
+                type="button"
+                className="inline-flex w-11 items-center justify-center rounded-r-md text-slate-500 transition hover:bg-slate-100 hover:text-sky-900 focus:outline-none focus:ring-4 focus:ring-sky-100"
+                onClick={() => setShowPassword((value) => !value)}
+                aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+              >
+                {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+              </button>
             </div>
-            <h2 className="text-3xl font-semibold tracking-[-0.04em] text-slate-950">Acessar operacao</h2>
-            <p className="mt-2 text-sm text-slate-500">Use seu login corporativo para abrir a mesa de agendamentos.</p>
+            {errors.password?.message ? (
+              <span id={passwordErrorId} className="text-xs font-medium text-red-700">
+                {errors.password.message}
+              </span>
+            ) : null}
           </div>
 
-          <form className="grid gap-4" onSubmit={handleSubmit(submit)}>
-            <Field label="Email" error={errors.email?.message}>
-              <Input type="email" autoComplete="email" {...register('email')} />
-            </Field>
-            <Field label="Senha" error={errors.password?.message}>
-              <Input type="password" autoComplete="current-password" {...register('password')} />
-            </Field>
-            <Button type="submit" disabled={isSubmitting} className="mt-2 w-full">
-              {isSubmitting ? 'Validando...' : 'Acessar sistema'}
-            </Button>
-          </form>
-          </div>
-        </Panel>
-      </div>
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="login-submit mt-2 inline-flex h-11 w-full items-center justify-center gap-2 rounded-md px-3 text-sm font-semibold transition focus:outline-none focus:ring-4 focus:ring-sky-100 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isSubmitting ? 'Entrando...' : 'Entrar'}
+            {isSubmitting ? null : <ArrowRight size={17} aria-hidden="true" />}
+          </button>
+        </form>
+
+        <div className="flex items-center gap-2 border-t border-slate-300 bg-slate-50 px-6 py-4 text-xs text-slate-500">
+          <LockKeyhole size={14} aria-hidden="true" />
+          <span>Acesso restrito</span>
+        </div>
+      </section>
     </main>
   );
 }
