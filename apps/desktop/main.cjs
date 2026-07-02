@@ -10,7 +10,7 @@ function createMainWindow() {
     height: 860,
     minWidth: 1180,
     minHeight: 720,
-    title: 'PortalAgenda',
+    title: 'Acesso Central',
     icon: appIconPath,
     backgroundColor: '#f8fafc',
     show: false,

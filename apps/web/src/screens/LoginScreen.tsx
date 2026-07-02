@@ -4,7 +4,7 @@ import { useId, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { api, getApiError } from '../api';
-import { PortalAgendaIcon } from '../components/PortalAgendaIcon.js';
+import { AcessoCentralIcon } from '../components/AcessoCentralIcon.js';
 import { appConfig } from '../config/appConfig.js';
 import type { User } from '../types';
 
@@ -50,7 +50,7 @@ export function LoginScreen({
       <section className="w-96 rounded-md border border-slate-300 bg-white shadow-sm">
         <div className="border-b border-slate-300 px-6 py-5">
           <div className="flex items-center gap-3">
-            <PortalAgendaIcon tone="mark" className="h-11 w-11 shrink-0" aria-hidden="true" />
+            <AcessoCentralIcon tone="mark" className="h-11 w-11 shrink-0" aria-hidden="true" />
             <div>
               <p className="text-base font-semibold text-sky-900">{appConfig.name}</p>
               <p className="text-xs text-slate-500">Acesso ao sistema</p>

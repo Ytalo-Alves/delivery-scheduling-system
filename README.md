@@ -1,10 +1,10 @@
-# PortalAgenda
+# Acesso Central
 
 Sistema para agendamento e acompanhamento de entregas em centros de distribuicao. O projeto cobre o fluxo completo: solicitacao do fornecedor, aprovacao da operacao, entrada na portaria, recebimento, liberacao, relatorios e gestao de acessos.
 
 ## Visao geral
 
-O PortalAgenda e dividido em tres superficies:
+O Acesso Central e dividido em tres superficies:
 
 - **Web**: interface React/Vite usada por administradores, operadores e clientes.
 - **API**: backend Fastify/TypeScript com autenticacao JWT, regras de perfil, agendas, relatorios, notificacoes e usuarios.

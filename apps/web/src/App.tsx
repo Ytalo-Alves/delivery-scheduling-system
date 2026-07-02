@@ -15,7 +15,7 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, getApiError } from './api';
-import { PortalAgendaIcon } from './components/PortalAgendaIcon.js';
+import { AcessoCentralIcon } from './components/AcessoCentralIcon.js';
 import { IconButton, LoadingState, Toast } from './components/ui';
 import { appConfig } from './config/appConfig.js';
 import { CalendarScreen } from './screens/CalendarScreen';
@@ -161,8 +161,8 @@ export function App() {
     return (
       <main className="flex min-h-screen min-w-[1100px] items-center justify-center bg-[#F4F6F8] p-4 text-[#1E293B]">
         <div className="flex items-center gap-4 rounded-md border border-[#CBD5E1] bg-white px-6 py-4 shadow-sm">
-          <PortalAgendaIcon className="h-10 w-10" aria-hidden="true" />
-          <LoadingState label="Validando sessão do PortalAgenda..." />
+          <AcessoCentralIcon className="h-10 w-10" aria-hidden="true" />
+          <LoadingState label="Validando sessão do Acesso Central..." />
         </div>
       </main>
     );
@@ -287,7 +287,7 @@ function primaryViewsForRole(role: Role): View[] {
 function Brand() {
   return (
     <div className="flex items-center gap-3">
-      <PortalAgendaIcon tone="mark" className="h-10 w-10 shrink-0" aria-hidden="true" />
+      <AcessoCentralIcon tone="mark" className="h-10 w-10 shrink-0" aria-hidden="true" />
       <div>
         <p className="text-sm font-semibold text-slate-950">{appConfig.name}</p>
         <p className="text-xs text-slate-500">Portaria e agendamento</p>

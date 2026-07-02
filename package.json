@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "main": "apps/desktop/main.cjs",
-  "description": "PortalAgenda desktop application",
+  "description": "Acesso Central desktop application",
   "author": "Ytalo Alves",
   "workspaces": [
     "apps/api",
@@ -38,8 +38,8 @@
     "electron-builder": "^26.15.3"
   },
   "build": {
-    "appId": "com.portalagenda.desktop",
-    "productName": "PortalAgenda",
+    "appId": "com.acessocentral.desktop",
+    "productName": "Acesso Central",
     "directories": {
       "output": "release"
     },
