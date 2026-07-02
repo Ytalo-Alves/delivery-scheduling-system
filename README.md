@@ -235,6 +235,41 @@ npm run electron:preview
 
 Por padrao, o Electron usa `http://127.0.0.1:3333` como API local. Para apontar para outra API, defina `DELIVERY_API_URL`.
 
+### Gerar executavel desktop
+
+O empacotamento desktop usa Electron Builder. Para validar o pacote local sem instalador:
+
+```bash
+npm run electron:pack
+```
+
+Para gerar instaladores localmente:
+
+```bash
+npm run electron:dist
+```
+
+Tambem existem comandos por plataforma:
+
+```bash
+npm run electron:dist:mac
+npm run electron:dist:win
+npm run electron:dist:linux
+```
+
+Os artefatos sao gerados na pasta `release/`.
+
+### Publicar no GitHub Releases
+
+O workflow `Desktop Release` publica instaladores quando uma tag `v*` e enviada ao GitHub:
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+O GitHub Actions gera os instaladores para macOS, Windows e Linux e anexa os arquivos na Release da tag.
+
 ## Testes e validacao
 
 ```bash

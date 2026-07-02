@@ -2,6 +2,9 @@
   "name": "sistema-agendamento-entregas",
   "version": "1.0.0",
   "private": true,
+  "main": "apps/desktop/main.cjs",
+  "description": "PortalAgenda desktop application",
+  "author": "Ytalo Alves",
   "workspaces": [
     "apps/api",
     "apps/web"
@@ -13,6 +16,11 @@
     "electron": "npm run electron:dev",
     "electron:dev": "node apps/desktop/launcher.cjs dev",
     "electron:preview": "npm run build:vite --workspace @deliveries/web && node apps/desktop/launcher.cjs preview",
+    "electron:pack": "npm run build --workspace @deliveries/web && electron-builder --dir",
+    "electron:dist": "npm run build --workspace @deliveries/web && electron-builder",
+    "electron:dist:mac": "npm run build --workspace @deliveries/web && electron-builder --mac",
+    "electron:dist:win": "npm run build --workspace @deliveries/web && electron-builder --win",
+    "electron:dist:linux": "npm run build --workspace @deliveries/web && electron-builder --linux",
     "build": "npm run build --workspace @deliveries/api && npm run build --workspace @deliveries/web",
     "test": "npm run test --workspace @deliveries/api",
     "test:unit": "npm run test:unit --workspace @deliveries/api",
@@ -26,6 +34,57 @@
     "node": ">=20.0.0"
   },
   "devDependencies": {
-    "electron": "^42.4.1"
+    "electron": "^42.4.1",
+    "electron-builder": "^26.15.3"
+  },
+  "build": {
+    "appId": "com.portalagenda.desktop",
+    "productName": "PortalAgenda",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "apps/desktop/**/*",
+      "apps/web/dist/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "mac": {
+      "category": "public.app-category.business",
+      "icon": "apps/web/public/app-icon.png",
+      "target": [
+        "dmg",
+        "zip"
+      ]
+    },
+    "dmg": {
+      "artifactName": "${productName}-${version}-${arch}.${ext}"
+    },
+    "win": {
+      "icon": "apps/web/public/app-icon.png",
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "${productName}-Setup-${version}-${arch}.${ext}"
+    },
+    "linux": {
+      "icon": "apps/web/public/app-icon.png",
+      "category": "Office",
+      "target": [
+        "AppImage"
+      ],
+      "artifactName": "${productName}-${version}-${arch}.${ext}"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "Ytalo-Alves",
+      "repo": "delivery-scheduling-system",
+      "releaseType": "release"
+    }
   }
 }
