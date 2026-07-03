@@ -1,6 +1,6 @@
 {
   "name": "sistema-agendamento-entregas",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": true,
   "main": "apps/desktop/main.cjs",
   "description": "Acesso Central desktop application",
