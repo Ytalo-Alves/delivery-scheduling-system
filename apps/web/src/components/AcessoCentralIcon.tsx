@@ -1,4 +1,5 @@
 import type { ImgHTMLAttributes } from 'react';
+import appIconUrl from '../assets/app-icon.png';
 
 type AcessoCentralIconProps = ImgHTMLAttributes<HTMLImageElement> & {
   tone?: 'primary' | 'mono' | 'mark';
@@ -6,6 +7,6 @@ type AcessoCentralIconProps = ImgHTMLAttributes<HTMLImageElement> & {
 
 export function AcessoCentralIcon({ tone: _tone = 'primary', alt = '', ...props }: AcessoCentralIconProps) {
   return (
-    <img src="/app-icon.png" alt={alt} draggable={false} {...props} />
+    <img src={appIconUrl} alt={alt} draggable={false} {...props} />
   );
 }
