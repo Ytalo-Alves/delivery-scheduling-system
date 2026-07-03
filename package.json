@@ -1,6 +1,6 @@
 {
   "name": "sistema-agendamento-entregas",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "main": "apps/desktop/main.cjs",
   "description": "Acesso Central desktop application",
@@ -54,6 +54,7 @@
     "mac": {
       "category": "public.app-category.business",
       "icon": "apps/web/public/app-icon.png",
+      "artifactName": "${productName}-${version}-${arch}.${ext}",
       "target": [
         "dmg",
         "zip"
