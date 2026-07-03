@@ -1,6 +1,6 @@
 {
   "name": "sistema-agendamento-entregas",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "main": "apps/desktop/main.cjs",
   "description": "Acesso Central desktop application",
@@ -19,6 +19,8 @@
     "electron:pack": "npm run build --workspace @deliveries/web && electron-builder --dir",
     "electron:dist": "npm run build --workspace @deliveries/web && electron-builder",
     "electron:dist:mac": "npm run build --workspace @deliveries/web && electron-builder --mac",
+    "electron:dist:mac:x64": "npm run build --workspace @deliveries/web && electron-builder --mac --x64",
+    "electron:dist:mac:arm64": "npm run build --workspace @deliveries/web && electron-builder --mac --arm64",
     "electron:dist:win": "npm run build --workspace @deliveries/web && electron-builder --win",
     "electron:dist:linux": "npm run build --workspace @deliveries/web && electron-builder --linux",
     "build": "npm run build --workspace @deliveries/api && npm run build --workspace @deliveries/web",
