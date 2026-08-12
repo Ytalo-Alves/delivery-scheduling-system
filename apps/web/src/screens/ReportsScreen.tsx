@@ -430,7 +430,8 @@ const statusTotalKey: Record<Lowercase<ScheduleStatus>, keyof ReportData['totals
   rejected: 'rejected',
   rescheduled: 'rescheduled',
   canceled: 'canceled',
-  completed: 'completed'
+  completed: 'completed',
+  no_show: 'no_show'
 };
 
 const statusTone: Record<ScheduleStatus, ProgressTone> = {
@@ -441,7 +442,8 @@ const statusTone: Record<ScheduleStatus, ProgressTone> = {
   REJECTED: 'red',
   RESCHEDULED: 'slate',
   CANCELED: 'red',
-  COMPLETED: 'emerald'
+  COMPLETED: 'emerald',
+  NO_SHOW: 'amber'
 };
 
 type ProgressTone = 'sky' | 'emerald' | 'amber' | 'red' | 'violet' | 'slate';

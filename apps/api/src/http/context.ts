@@ -3,7 +3,7 @@ import jwt from 'jsonwebtoken';
 import type { AuthUser, Role } from '../domain.js';
 import { AppError } from '../errors.js';
 import type { Repositories } from '../repositories/index.js';
-import type { Mailer } from '../services/mailer.js';
+import type { Mailer } from '../infra/mailer.js';
 
 export type AppContext = {
   repositories: Repositories;

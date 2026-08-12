@@ -10,7 +10,7 @@ import { NotificationsService } from '../services/notifications.service.js';
 export function registerNotificationRoutes(app: FastifyInstance, context: AppContext) {
   const service = new NotificationsService(context.repositories, context.mailer);
 
-  app.post('/notifications/schedules/:id/send', { preHandler: authGuard(context, ['ADMIN', 'USER']) }, async (request) => {
+  app.post('/notifications/schedules/:id/send', { preHandler: authGuard(context, ['ADMIN']) }, async (request) => {
     const params = idParamSchema.parse(request.params);
     const input = manualNotificationSchema.parse(request.body ?? {});
     return service.sendManual(currentUser(request), params.id, input);

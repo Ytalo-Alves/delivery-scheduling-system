@@ -18,7 +18,8 @@ export type ScheduleStatus =
   | 'REJECTED'
   | 'RESCHEDULED'
   | 'CANCELED'
-  | 'COMPLETED';
+  | 'COMPLETED'
+  | 'NO_SHOW';
 
 export type LoadType = 'PALETIZADA' | 'BATIDA';
 
@@ -56,11 +57,6 @@ export type Schedule = {
 export type Driver = {
   id: string;
   name: string;
-  document: string;
-  phone: string | null;
-  photo_url: string | null;
-  created_at: string;
-  updated_at: string;
 };
 
 export type ScheduleHistory = {
@@ -95,6 +91,7 @@ export type DashboardData = {
     checked_in: number;
     receiving: number;
     completed: number;
+    no_show: number;
     canceled: number;
     future: number;
     month_received: number;
@@ -129,8 +126,27 @@ export type ReportData = {
     rescheduled: number;
     pending: number;
     completed: number;
+    no_show: number;
     quantity_volumes: number;
     quantity_items: number;
   };
-  items: Schedule[];
+  items: Array<
+    Pick<
+      Schedule,
+      | 'id'
+      | 'supplier_name'
+      | 'order_number'
+      | 'cargo_type'
+      | 'load_type'
+      | 'requested_date'
+      | 'requested_time'
+      | 'quantity_volumes'
+      | 'quantity_items'
+      | 'status'
+      | 'dock'
+      | 'client_id'
+      | 'created_at'
+      | 'updated_at'
+    >
+  >;
 };

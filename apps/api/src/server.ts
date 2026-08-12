@@ -2,7 +2,7 @@ import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { PrismaRepositories } from './repositories/prisma.js';
-import { NodemailerMailer } from './services/mailer.js';
+import { NodemailerMailer } from './infra/mailer.js';
 import { buildApp } from './app.js';
 
 const envSchema = z.object({

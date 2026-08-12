@@ -1,9 +1,9 @@
 import { Building2, CalendarDays, ChevronLeft, ChevronRight, Clock3, Package, RotateCcw, Save, Settings2, Timer, Truck } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Button, EmptyState, Input, LoadingState, Modal, Panel, StatusBadge } from '../components/ui';
+import { Button, Input, LoadingState, Modal, Panel, StatusBadge } from '../components/ui';
 import { api, getApiError } from '../api';
-import type { Schedule } from '../types';
+import type { Role, Schedule } from '../types';
 import { formatDate } from '../utils';
 import {
   buildConfigFromRules,
@@ -63,7 +63,7 @@ type CalendarDay = {
   inMonth: boolean;
 };
 
-export function CalendarScreen({ onError }: { onError: (message: string) => void }) {
+export function CalendarScreen({ role, onError }: { role: Role; onError: (message: string) => void }) {
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentMonth, setCurrentMonth] = useState(() => startOfMonth(new Date()));
@@ -170,9 +170,11 @@ export function CalendarScreen({ onError }: { onError: (message: string) => void
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" icon={<Settings2 size={16} />} onClick={openCapacityConfig}>
-              Configurar janelas
-            </Button>
+            {role === 'ADMIN' ? (
+              <Button type="button" icon={<Settings2 size={16} />} onClick={openCapacityConfig}>
+                Configurar janelas
+              </Button>
+            ) : null}
             <Button type="button" variant="secondary" icon={<ChevronLeft size={16} />} onClick={() => setCurrentMonth(addMonths(currentMonth, -1))}>
               Anterior
             </Button>
@@ -199,8 +201,8 @@ export function CalendarScreen({ onError }: { onError: (message: string) => void
           <LoadingState label="Carregando calendário..." />
         ) : (
           <div className="overflow-x-auto p-4">
-            <div className="min-w-[980px] rounded-md border border-slate-200 bg-white">
-              <div className="grid grid-cols-7 border-b border-slate-200 text-center text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
+            <div className="min-w-[820px] overflow-hidden rounded-md border border-slate-200 bg-white">
+              <div className="grid grid-cols-7 border-b border-slate-200 text-center text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
                 {weekDays.map((day) => (
                   <div key={day.index} className="border-r border-slate-200 bg-slate-50 px-2 py-2 last:border-r-0">
                     {day.short}
@@ -217,6 +219,7 @@ export function CalendarScreen({ onError }: { onError: (message: string) => void
                   const blocked = totalCapacity === 0;
                   const overbooked = totalCapacity > 0 && occupied > totalCapacity;
                   const fill = totalCapacity > 0 ? Math.min((occupied / totalCapacity) * 100, 100) : 0;
+                  const selected = selectedDate === day.key;
 
                   return (
                     <button
@@ -224,20 +227,24 @@ export function CalendarScreen({ onError }: { onError: (message: string) => void
                       type="button"
                       disabled={items.length === 0}
                       onClick={() => setSelectedDate(day.key)}
-                      className={`group relative min-h-28 border-b border-r border-slate-200 p-2 text-left transition focus:outline-none focus:ring-4 focus:ring-sky-100 ${
+                      className={`group relative min-h-[88px] border-b border-r border-slate-200 p-2 text-left transition focus:outline-none focus:ring-4 focus:ring-sky-100 ${
                         day.inMonth
                           ? occupied
-                            ? 'bg-sky-50 hover:bg-sky-100'
-                            : 'bg-white hover:bg-slate-50'
+                            ? selected
+                              ? 'bg-sky-100 ring-2 ring-inset ring-sky-500'
+                              : 'bg-sky-50 hover:bg-sky-100'
+                            : blocked
+                              ? 'bg-slate-50'
+                              : 'bg-white'
                           : 'bg-slate-50 text-slate-400 opacity-75'
-                      }`}
+                      } ${items.length > 0 ? 'cursor-pointer' : 'cursor-default'}`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <span className={day.inMonth ? 'text-sm font-semibold text-slate-900' : 'text-sm font-semibold text-slate-400'}>
                           {day.date.getDate()}
                         </span>
                         <span
-                          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${
+                          className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ring-1 ${
                             blocked
                               ? 'bg-slate-100 text-slate-500 ring-slate-200'
                               : overbooked
@@ -249,37 +256,40 @@ export function CalendarScreen({ onError }: { onError: (message: string) => void
                         </span>
                       </div>
 
-                      <div className="mt-3 flex min-h-10 items-center justify-center">
-                        {occupied > 0 ? (
-                          <TruckLoadBadge count={occupied} overbooked={overbooked} />
-                        ) : (
-                          <span className="text-xs font-medium text-slate-400">
-                            {blocked ? 'Sem janelas' : 'Livre'}
+                      <div className="mt-3 flex items-end justify-between gap-2">
+                        <div>
+                          <strong className={`block text-lg font-semibold tabular-nums leading-none ${overbooked ? 'text-red-800' : occupied ? 'text-sky-900' : 'text-slate-700'}`}>
+                            {blocked ? '-' : occupied}
+                          </strong>
+                          <span className="mt-1 block text-[10px] font-medium uppercase tracking-[0.06em] text-slate-500">
+                            agendadas
                           </span>
-                        )}
+                        </div>
+                        <div className="text-right">
+                          <span className="block text-xs font-semibold tabular-nums text-slate-700">
+                            {blocked ? '0' : totalCapacity}
+                          </span>
+                          <span className="mt-1 block text-[10px] font-medium uppercase tracking-[0.06em] text-slate-500">
+                            janelas
+                          </span>
+                        </div>
                       </div>
 
-                      <div className="mt-3">
+                      <div className="mt-2">
                         <div className="h-1 overflow-hidden rounded-full bg-slate-200">
                           <div className={overbooked ? 'h-full rounded-full bg-red-500' : 'h-full rounded-full bg-sky-700'} style={{ width: `${fill}%` }} />
                         </div>
                       </div>
 
-                      <div className="mt-2 flex items-center justify-between gap-2 text-xs text-slate-500">
-                        <span>{Math.round(fill)}%</span>
-                        <span className="truncate">
-                          {dayConfig.enabled ? `${dayConfig.startTime}-${dayConfig.endTime}` : 'Fechado'}
-                        </span>
+                      <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                        <span>{blocked ? 'Fechado' : `${Math.round(fill)}% ocupado`}</span>
+                        {items.length > 0 ? <span className="font-medium text-sky-800">Ver detalhes</span> : null}
                       </div>
                     </button>
                   );
                 })}
               </div>
             </div>
-
-            {schedules.length === 0 ? (
-              <EmptyState title="Agenda sem entregas" description="Nenhum agendamento retornado pela API para exibir no calendário." />
-            ) : null}
           </div>
         )}
       </Panel>
@@ -512,31 +522,6 @@ function LegendItem({ tone, label }: { tone: 'cyan' | 'red' | 'slate'; label: st
     <div className="flex items-center gap-2 text-slate-500">
       <span className={`h-2.5 w-2.5 rounded-full ${tones[tone]}`} />
       {label}
-    </div>
-  );
-}
-
-function TruckLoadBadge({ count, overbooked }: { count: number; overbooked: boolean }) {
-  return (
-    <div className="relative h-10 w-16">
-      <div
-        className={`absolute left-0 top-2 flex h-6 w-10 items-center justify-center rounded-md border ${
-          overbooked
-            ? 'border-red-300 bg-red-50 text-red-800'
-            : 'border-sky-300 bg-sky-100 text-sky-900'
-        }`}
-      >
-        <span className="text-sm font-black tabular-nums leading-none">{count}</span>
-      </div>
-      <div
-        className={`absolute right-3 top-4 h-4 w-4 rounded-r-md border-y border-r ${
-          overbooked ? 'border-red-300 bg-red-50' : 'border-sky-300 bg-sky-100'
-        }`}
-      />
-      <div className="absolute right-1 top-6 h-2.5 w-2 rounded-sm bg-slate-400" />
-      <div className="absolute bottom-0 left-2 h-3 w-3 rounded-full border-2 border-white bg-slate-500" />
-      <div className="absolute bottom-0 right-4 h-3 w-3 rounded-full border-2 border-white bg-slate-500" />
-      <div className="absolute bottom-2 left-0 right-3 h-0.5 rounded-full bg-slate-300" />
     </div>
   );
 }

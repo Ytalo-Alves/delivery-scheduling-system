@@ -17,6 +17,20 @@ function productionOrigins() {
     .filter(Boolean);
 }
 
+function developmentOrigins() {
+  return [
+    'http://localhost:3000',
+    'http://localhost:5173',
+    'http://127.0.0.1:3000',
+    'http://127.0.0.1:5173',
+    ...productionOrigins()
+  ];
+}
+
+function allowedOrigins() {
+  return process.env.NODE_ENV === 'production' ? productionOrigins() : developmentOrigins();
+}
+
 export async function buildApp(context: AppContext) {
   const app = Fastify({
     logger: process.env.NODE_ENV !== 'test'
@@ -25,12 +39,12 @@ export async function buildApp(context: AppContext) {
   await app.register(cors, {
     credentials: true,
     origin(origin, callback) {
-      if (!origin || process.env.NODE_ENV !== 'production') {
+      if (!origin) {
         callback(null, true);
         return;
       }
 
-      callback(null, productionOrigins().includes(origin));
+      callback(null, allowedOrigins().includes(origin));
     }
   });
 

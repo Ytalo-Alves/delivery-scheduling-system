@@ -134,6 +134,11 @@ const statusConfig: Record<ScheduleStatus, { label: string; className: string; i
     label: 'Finalizado',
     className: 'bg-teal-50 text-teal-800 ring-teal-200',
     icon: <CheckCircle2 size={13} aria-hidden="true" />
+  },
+  NO_SHOW: {
+    label: 'No-show',
+    className: 'bg-orange-50 text-orange-800 ring-orange-200',
+    icon: <AlertTriangle size={13} aria-hidden="true" />
   }
 };
 

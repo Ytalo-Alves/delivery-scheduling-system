@@ -21,5 +21,6 @@ export const statusOptions: { value: ScheduleStatus; label: string }[] = [
   { value: 'REJECTED', label: 'Recusado' },
   { value: 'RESCHEDULED', label: 'Remarcado' },
   { value: 'CANCELED', label: 'Cancelado' },
-  { value: 'COMPLETED', label: 'Concluido' }
+  { value: 'COMPLETED', label: 'Concluido' },
+  { value: 'NO_SHOW', label: 'No-show' }
 ];

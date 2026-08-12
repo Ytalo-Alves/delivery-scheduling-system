@@ -12,13 +12,17 @@ export class AppError extends Error {
   }
 }
 
+function shouldExposeErrorDetails() {
+  return process.env.NODE_ENV !== 'production';
+}
+
 export function registerErrorHandler(app: FastifyInstance) {
   app.setErrorHandler((error, _request, reply) => {
     if (error instanceof AppError) {
       return reply.status(error.statusCode).send({
         message: error.message,
         code: error.code,
-        details: error.details
+        ...(shouldExposeErrorDetails() && error.details ? { details: error.details } : {})
       });
     }
 
@@ -26,7 +30,7 @@ export function registerErrorHandler(app: FastifyInstance) {
       return reply.status(400).send({
         message: 'Dados invalidos',
         code: 'VALIDATION_ERROR',
-        details: error.flatten()
+        ...(shouldExposeErrorDetails() ? { details: error.flatten() } : {})
       });
     }
 

@@ -24,6 +24,27 @@ function minutesBetween(start: string | null, end: string | null) {
   return Math.round(diff / 60000);
 }
 
+function toReportSchedule(schedule: Schedule) {
+  return {
+    id: schedule.id,
+    supplier_name: schedule.supplier_name,
+    order_number: schedule.order_number,
+    cargo_type: schedule.cargo_type,
+    load_type: schedule.load_type,
+    requested_date: schedule.requested_date,
+    requested_time: schedule.requested_time,
+    quantity_volumes: schedule.quantity_volumes,
+    quantity_items: schedule.quantity_items,
+    status: schedule.status,
+    dock: schedule.dock,
+    client_id: schedule.client_id,
+    created_at: schedule.created_at,
+    updated_at: schedule.updated_at
+  };
+}
+
+type ReportSchedule = ReturnType<typeof toReportSchedule>;
+
 export class ReportsService {
   constructor(private readonly repositories: Repositories) {}
 
@@ -43,16 +64,17 @@ export class ReportsService {
         rescheduled: countByStatus(schedules, 'RESCHEDULED'),
         pending: countByStatus(schedules, 'PENDING'),
         completed: countByStatus(schedules, 'COMPLETED'),
+        no_show: countByStatus(schedules, 'NO_SHOW'),
         quantity_volumes: schedules.reduce((sum, item) => sum + item.quantity_volumes, 0),
         quantity_items: schedules.reduce((sum, item) => sum + item.quantity_items, 0)
       },
-      items: schedules
+      items: schedules.map(toReportSchedule)
     };
   }
 
   async exportCsv(actor: AuthUser, filters?: ScheduleFilters) {
     const report = await this.schedules(actor, filters);
-    const headers = [
+    const headers: Array<keyof ReportSchedule> = [
       'id',
       'supplier_name',
       'order_number',
@@ -67,7 +89,7 @@ export class ReportsService {
     ];
 
     const rows = report.items.map((schedule) =>
-      headers.map((header) => escapeCsv(schedule[header as keyof Schedule])).join(',')
+      headers.map((header) => escapeCsv(schedule[header])).join(',')
     );
 
     return [headers.join(','), ...rows].join('\n');
@@ -99,6 +121,7 @@ export class ReportsService {
         checked_in: countByStatus(schedules, 'CHECKED_IN'),
         receiving: countByStatus(schedules, 'RECEIVING'),
         completed: countByStatus(schedules, 'COMPLETED'),
+        no_show: countByStatus(schedules, 'NO_SHOW'),
         canceled: countByStatus(schedules, 'CANCELED'),
         future: futureSchedules.length,
         month: monthSchedules.length,
@@ -113,7 +136,8 @@ export class ReportsService {
           { label: 'Confirmado', value: countByStatus(monthSchedules, 'APPROVED') },
           { label: 'Na portaria', value: countByStatus(monthSchedules, 'CHECKED_IN') },
           { label: 'Recebendo', value: countByStatus(monthSchedules, 'RECEIVING') },
-          { label: 'Finalizado', value: countByStatus(monthSchedules, 'COMPLETED') }
+          { label: 'Finalizado', value: countByStatus(monthSchedules, 'COMPLETED') },
+          { label: 'No-show', value: countByStatus(monthSchedules, 'NO_SHOW') }
         ],
         performance: [
           { label: 'Meta', value: 45 },
@@ -135,10 +159,10 @@ export class ReportsService {
         .sort((a, b) => b.created_at.localeCompare(a.created_at))
         .slice(0, 5),
       next_deliveries: schedules
-        .filter((schedule) => schedule.requested_date >= today && !['CANCELED', 'COMPLETED', 'REJECTED'].includes(schedule.status))
+        .filter((schedule) => schedule.requested_date >= today && !['CANCELED', 'COMPLETED', 'REJECTED', 'NO_SHOW'].includes(schedule.status))
         .slice(0, 5),
       operational_board: schedules
-        .filter((schedule) => schedule.requested_date >= today && !['CANCELED', 'REJECTED'].includes(schedule.status))
+        .filter((schedule) => schedule.requested_date >= today && !['CANCELED', 'REJECTED', 'NO_SHOW'].includes(schedule.status))
         .slice()
         .sort((a, b) => {
           const statusPriority: Record<ScheduleStatus, number> = {
@@ -149,7 +173,8 @@ export class ReportsService {
             PENDING: 4,
             COMPLETED: 5,
             CANCELED: 6,
-            REJECTED: 7
+            REJECTED: 7,
+            NO_SHOW: 8
           };
           const statusSort = statusPriority[a.status] - statusPriority[b.status];
           if (statusSort !== 0) return statusSort;

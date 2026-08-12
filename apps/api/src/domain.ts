@@ -12,7 +12,8 @@ export const SCHEDULE_STATUSES = [
   'REJECTED',
   'RESCHEDULED',
   'CANCELED',
-  'COMPLETED'
+  'COMPLETED',
+  'NO_SHOW'
 ] as const;
 export type ScheduleStatus = (typeof SCHEDULE_STATUSES)[number];
 
@@ -21,6 +22,7 @@ export const NOTIFICATION_TYPES = [
   'REJECTION',
   'CANCELLATION',
   'RESCHEDULE',
+  'NO_SHOW',
   'MANUAL'
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
@@ -57,6 +59,8 @@ export type Driver = {
   created_at: string;
   updated_at: string;
 };
+
+export type PublicDriver = Pick<Driver, 'id' | 'name'>;
 
 export type Schedule = {
   id: string;
@@ -130,6 +134,13 @@ export type PublicSchedule = Schedule & {
 export function toPublicUser(user: User): PublicUser {
   const { password_hash: _passwordHash, ...publicUser } = user;
   return publicUser;
+}
+
+export function toPublicDriver(driver: Driver): PublicDriver {
+  return {
+    id: driver.id,
+    name: driver.name
+  };
 }
 
 export function nowIso() {

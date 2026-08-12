@@ -1,6 +1,6 @@
 import { MemoryRepositories } from './repositories/memory.js';
-import { NoopMailer } from './services/mailer.js';
-import { hashPassword } from './services/password.js';
+import { NoopMailer } from './infra/mailer.js';
+import { hashPassword } from './security/password.js';
 import { buildApp } from './app.js';
 import type { User } from './domain.js';
 

@@ -42,13 +42,13 @@ type NavItem = {
 
 const navItems: NavItem[] = [
   { view: 'dashboard', label: 'Início', description: 'Resumo da operação', icon: LayoutDashboard, roles: ['ADMIN'] },
-  { view: 'schedules', label: 'Solicitações', description: 'Validação de pedidos', icon: ShieldCheck, roles: ['ADMIN', 'USER'] },
+  { view: 'schedules', label: 'Solicitações', description: 'Validação de pedidos', icon: ShieldCheck, roles: ['ADMIN'] },
   { view: 'gate', label: 'Portaria', description: 'Chegadas e visitantes', icon: DoorOpen, roles: ['ADMIN', 'USER'] },
   { view: 'calendar', label: 'Agenda', description: 'Janelas por dia', icon: CalendarDays, roles: ['ADMIN', 'USER'] },
-  { view: 'request', label: 'Novo agendamento', description: 'Solicitar entrega', icon: Truck, roles: ['ADMIN', 'USER', 'CLIENT'] },
+  { view: 'request', label: 'Novo agendamento', description: 'Solicitar entrega', icon: Truck, roles: ['ADMIN', 'CLIENT'] },
   { view: 'history', label: 'Minhas solicitações', description: 'Acompanhamento', icon: History, roles: ['CLIENT'] },
   { view: 'tv', label: 'Painel TV', description: 'Monitor da operação', icon: Monitor, roles: ['ADMIN', 'USER'] },
-  { view: 'reports', label: 'Relatórios', description: 'Dados e CSV', icon: BarChart3, roles: ['ADMIN', 'USER'] },
+  { view: 'reports', label: 'Relatórios', description: 'Dados e CSV', icon: BarChart3, roles: ['ADMIN'] },
   { view: 'users', label: 'Usuários', description: 'Acessos', icon: Cog, roles: ['ADMIN'] }
 ];
 
@@ -177,7 +177,7 @@ export function App() {
     );
   }
 
-  if (tvMode) {
+  if (tvMode && ['ADMIN', 'USER'].includes(user.role)) {
     return (
       <>
         <OperationTvScreen onError={showError} />
@@ -266,8 +266,8 @@ export function App() {
         {view === 'schedules' ? (
           <SchedulesScreen role={user.role} onSuccess={showSuccess} onError={showError} onPendingChange={refreshPendingCount} />
         ) : null}
-        {view === 'gate' ? <PortariaScreen onSuccess={showSuccess} onError={showError} /> : null}
-        {view === 'calendar' ? <CalendarScreen onError={showError} /> : null}
+        {view === 'gate' ? <PortariaScreen role={user.role} onSuccess={showSuccess} onError={showError} /> : null}
+        {view === 'calendar' ? <CalendarScreen role={user.role} onError={showError} /> : null}
         {view === 'request' ? <ScheduleRequestScreen onSuccess={showSuccess} onError={showError} /> : null}
         {view === 'history' ? <ClientHistoryScreen onError={showError} /> : null}
         {view === 'tv' ? <OperationTvScreen onError={showError} embedded /> : null}
@@ -280,7 +280,7 @@ export function App() {
 
 function primaryViewsForRole(role: Role): View[] {
   if (role === 'ADMIN') return ['dashboard', 'schedules', 'gate', 'calendar', 'request'];
-  if (role === 'USER') return ['schedules', 'gate', 'calendar', 'request'];
+  if (role === 'USER') return ['gate', 'calendar', 'tv'];
   return ['request', 'history'];
 }
 
@@ -392,6 +392,6 @@ function roleLabel(role: Role) {
 
 function defaultViewForRole(role: Role): View {
   if (role === 'CLIENT') return 'request';
-  if (role === 'USER') return 'schedules';
+  if (role === 'USER') return 'gate';
   return 'dashboard';
 }

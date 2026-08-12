@@ -51,7 +51,7 @@ export function getInvoiceFileName(value: string) {
 
 export function getInvoiceDownloadHref(value: string) {
   if (!value) return '';
-  if (!value.startsWith('invoice://')) return value;
+  if (!value.startsWith('invoice://')) return '';
   return getStoredInvoiceFile(value)?.dataUrl ?? '';
 }
 

@@ -4,7 +4,7 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
-    include: ['src/tests/**/*.test.ts'],
+    include: ['src/routes/**/*.spec.ts', 'src/services/**/*.spec.ts'],
     coverage: {
       reporter: ['text', 'html']
     }

@@ -17,7 +17,7 @@ export type CreateScheduleInput = {
 };
 
 function canManageSchedules(actor: AuthUser) {
-  return actor.role === 'ADMIN' || actor.role === 'USER';
+  return actor.role === 'ADMIN';
 }
 
 function ensureManageAccess(actor: AuthUser) {
@@ -26,11 +26,17 @@ function ensureManageAccess(actor: AuthUser) {
   }
 }
 
+function ensureReceivingAccess(actor: AuthUser) {
+  if (actor.role !== 'ADMIN' && actor.role !== 'USER') {
+    throw new AppError(403, 'Perfil sem permissao para iniciar recebimento', 'FORBIDDEN');
+  }
+}
+
 function ensureMutable(schedule: Schedule) {
-  if (schedule.status === 'CANCELED' || schedule.status === 'COMPLETED') {
+  if (schedule.status === 'CANCELED' || schedule.status === 'COMPLETED' || schedule.status === 'NO_SHOW') {
     throw new AppError(
       400,
-      'Agendamento cancelado ou concluido nao pode ser alterado',
+      'Agendamento cancelado, concluido ou no-show nao pode ser alterado',
       'SCHEDULE_NOT_MUTABLE'
     );
   }
@@ -42,6 +48,35 @@ function ensureStatus(schedule: Schedule, allowed: Schedule['status'][], message
   }
 }
 
+function todayInBusinessTimezone() {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(new Date());
+}
+
+function ensureNoShowEligible(schedule: Schedule) {
+  ensureStatus(schedule, ['APPROVED'], 'Somente agendamentos confirmados podem ser marcados como no-show');
+
+  if (schedule.requested_date >= todayInBusinessTimezone()) {
+    throw new AppError(
+      400,
+      'No-show so pode ser registrado no dia seguinte ao agendamento',
+      'NO_SHOW_NOT_AVAILABLE'
+    );
+  }
+
+  if (schedule.checked_in_at || schedule.receiving_started_at || schedule.completed_at) {
+    throw new AppError(
+      400,
+      'Agendamentos com movimentacao de portaria nao podem ser marcados como no-show',
+      'NO_SHOW_HAS_GATE_MOVEMENT'
+    );
+  }
+}
+
 export class SchedulesService {
   constructor(
     private readonly repositories: Repositories,
@@ -49,6 +84,10 @@ export class SchedulesService {
   ) {}
 
   async create(actor: AuthUser, input: CreateScheduleInput) {
+    if (actor.role === 'USER') {
+      throw new AppError(403, 'Operador nao pode criar agendamentos', 'FORBIDDEN');
+    }
+
     const schedule = await this.repositories.schedules.create({
       supplier_name: input.supplier_name,
       order_number: input.order_number,
@@ -150,7 +189,7 @@ export class SchedulesService {
   }
 
   async startReceiving(actor: AuthUser, id: string, input: { dock: string; notes?: string }) {
-    ensureManageAccess(actor);
+    ensureReceivingAccess(actor);
     const current = await this.requireSchedule(id);
     ensureMutable(current);
     ensureStatus(current, ['CHECKED_IN'], 'Somente veiculos em portaria podem iniciar recebimento');
@@ -226,6 +265,36 @@ export class SchedulesService {
     }, 'RESCHEDULE', input.notes ?? null);
 
     await this.notifications.sendScheduleNotification(updated, 'RESCHEDULE', { notes: input.notes });
+    return updated;
+  }
+
+  async noShow(actor: AuthUser, id: string, notes?: string) {
+    ensureManageAccess(actor);
+    const current = await this.requireSchedule(id);
+    ensureMutable(current);
+    ensureNoShowEligible(current);
+
+    const defaultNotes = 'No-show registrado: fornecedor nao compareceu e nao houve movimentacao pela portaria.';
+    const historyNotes = notes?.trim() || `${defaultNotes} Ocorrencia registrada como notificacao/multa por nao comparecimento.`;
+    const updated = await this.updateWithHistory(actor, current, {
+      status: 'NO_SHOW'
+    }, 'NO_SHOW', historyNotes);
+
+    await this.notifications.sendScheduleNotification(updated, 'NO_SHOW', {
+      notes: historyNotes,
+      subject: `No-show registrado - pedido ${updated.order_number}`,
+      message: [
+        'Foi registrado no-show para este agendamento.',
+        '',
+        `Fornecedor: ${updated.supplier_name}`,
+        `Pedido: ${updated.order_number}`,
+        `Data: ${updated.requested_date}`,
+        `Horario: ${updated.requested_time}`,
+        'Ocorrencia: notificacao/multa por nao comparecimento.',
+        `Observacoes: ${historyNotes}`
+      ].join('\n')
+    });
+
     return updated;
   }
 

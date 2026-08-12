@@ -1,4 +1,4 @@
-import { CalendarClock, Clock3, Package, Search, Truck } from 'lucide-react';
+import { AlertTriangle, CalendarClock, Clock3, Package, Search, Truck } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { api, getApiError } from '../api';
@@ -35,7 +35,8 @@ export function ClientHistoryScreen({ onError }: { onError: (message: string) =>
     return {
       total: schedules.length,
       pending: schedules.filter((schedule) => schedule.status === 'PENDING').length,
-      approved: schedules.filter((schedule) => schedule.status === 'APPROVED').length
+      approved: schedules.filter((schedule) => schedule.status === 'APPROVED').length,
+      noShow: schedules.filter((schedule) => schedule.status === 'NO_SHOW').length
     };
   }, [schedules]);
 
@@ -56,6 +57,7 @@ export function ClientHistoryScreen({ onError }: { onError: (message: string) =>
             <HistoryKpi label="Solicitações" value={totals.total} />
             <HistoryKpi label="Pendentes" value={totals.pending} />
             <HistoryKpi label="Confirmadas" value={totals.approved} />
+            <HistoryKpi label="No-show" value={totals.noShow} />
           </div>
         </div>
         <div className="border-t border-slate-200 bg-slate-50 px-5 py-3">
@@ -130,6 +132,18 @@ export function ClientHistoryScreen({ onError }: { onError: (message: string) =>
               <Detail label="Entrada na portaria" value={selected.checked_in_at ? formatDateTime(selected.checked_in_at) : 'Aguardando'} icon={<Clock3 size={15} />} />
               <Detail label="Nota fiscal" value={selected.invoice_file_url} />
             </div>
+
+            {selected.status === 'NO_SHOW' ? (
+              <div className="rounded-md border border-orange-200 bg-orange-50 p-4 text-sm text-orange-900">
+                <p className="flex items-center gap-2 font-semibold">
+                  <AlertTriangle size={16} />
+                  Ocorrência de no-show registrada
+                </p>
+                <p className="mt-2">
+                  Não houve comparecimento ou movimentação pela portaria na data agendada. Esta ocorrência fica registrada como notificação/multa por não comparecimento.
+                </p>
+              </div>
+            ) : null}
           </div>
         </Modal>
       ) : null}

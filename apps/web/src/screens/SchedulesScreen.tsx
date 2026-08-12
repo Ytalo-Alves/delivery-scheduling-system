@@ -92,7 +92,6 @@ export function SchedulesScreen({
   }, [query, schedules]);
 
   const nextRequest = pendingRequests[0];
-
   if (!canManage) {
     return <EmptyState title="Acesso indisponível" description="Seu perfil não possui permissão para validar solicitações." />;
   }

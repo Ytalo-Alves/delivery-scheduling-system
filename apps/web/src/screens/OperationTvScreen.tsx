@@ -12,39 +12,34 @@ const statusColumns: {
   shortTitle: string;
   description: string;
   icon: typeof Clock;
-  tone: 'amber' | 'sky' | 'violet' | 'emerald';
 }[] = [
   {
     status: 'APPROVED',
     title: 'Aguardando chegada',
     shortTitle: 'Chegada',
     description: 'Fornecedor autorizado a entrar na operação.',
-    icon: ShieldCheck,
-    tone: 'amber'
+    icon: ShieldCheck
   },
   {
     status: 'CHECKED_IN',
     title: 'Na portaria',
     shortTitle: 'Portaria',
     description: 'Motorista já identificado e aguardando liberação.',
-    icon: DoorOpen,
-    tone: 'sky'
+    icon: DoorOpen
   },
   {
     status: 'RECEIVING',
     title: 'Em descarga',
     shortTitle: 'Descarga',
     description: 'Carga em recebimento pela equipe operacional.',
-    icon: PackageCheck,
-    tone: 'violet'
+    icon: PackageCheck
   },
   {
     status: 'COMPLETED',
     title: 'Finalizado',
     shortTitle: 'Finalizado',
     description: 'Recebimento concluído e veículo liberado.',
-    icon: CheckCircle2,
-    tone: 'emerald'
+    icon: CheckCircle2
   }
 ];
 
@@ -101,11 +96,28 @@ export function OperationTvScreen({
   }
 
   async function openFullscreenPanel() {
-    await requestBrowserFullscreen();
-    window.location.hash = '/painel-tv';
+    try {
+      if (window.deliveryDesktop?.openOperationTvWindow) {
+        await window.deliveryDesktop.openOperationTvWindow();
+        return;
+      }
+
+      const panelUrl = `${window.location.origin}${window.location.pathname}${window.location.search}#/painel-tv`;
+      const panelWindow = window.open(panelUrl, '_blank', 'noopener,noreferrer,width=1280,height=720');
+      if (!panelWindow) {
+        window.location.hash = '/painel-tv';
+      }
+    } catch {
+      onError('Nao foi possivel abrir o painel da TV em uma janela separada.');
+    }
   }
 
   async function exitFullscreenPanel() {
+    if (window.deliveryDesktop?.closeOperationTvWindow) {
+      await window.deliveryDesktop.closeOperationTvWindow();
+      return;
+    }
+
     if (document.fullscreenElement) {
       await document.exitFullscreen();
     }
@@ -139,7 +151,7 @@ export function OperationTvScreen({
                 onClick={openFullscreenPanel}
               >
                 <Maximize2 size={16} />
-                Tela cheia
+                Abrir painel TV
               </button>
             ) : (
               <div className="mt-3 flex justify-end gap-2">
@@ -170,13 +182,13 @@ export function OperationTvScreen({
           {totals.map((item) => {
             const Icon = item.icon;
             return (
-              <article key={item.status} className={`rounded-md border p-3 shadow-sm ${toneClasses[item.tone].summary}`}>
+              <article key={item.status} className="rounded-md border border-slate-200 bg-white p-3 text-slate-900 shadow-sm">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-xs font-medium">{item.shortTitle}</p>
-                    <p className="mt-0.5 text-3xl font-semibold">{item.total}</p>
+                    <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">{item.shortTitle}</p>
+                    <p className="mt-0.5 text-3xl font-semibold text-slate-950">{item.total}</p>
                   </div>
-                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-md bg-white/70 ring-1 ring-black/5">
+                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-md bg-sky-50 text-sky-800 ring-1 ring-sky-100">
                     <Icon size={20} />
                   </span>
                 </div>
@@ -191,14 +203,12 @@ export function OperationTvScreen({
           </div>
         ) : (
           <div className="grid min-h-0 gap-3 md:grid-cols-2 xl:grid-cols-4">
-            {statusColumns.map((column, index) => (
+            {statusColumns.map((column) => (
               <StatusColumn
                 key={column.status}
-                step={index + 1}
                 title={column.title}
                 description={column.description}
                 icon={column.icon}
-                tone={column.tone}
                 schedules={board.filter((schedule) => schedule.status === column.status)}
                 embedded={embedded}
               />
@@ -211,41 +221,31 @@ export function OperationTvScreen({
 }
 
 function StatusColumn({
-  step,
   title,
   description,
   icon: Icon,
-  tone,
   schedules,
   embedded = false
 }: {
-  step: number;
   title: string;
   description: string;
   icon: typeof Clock;
-  tone: 'amber' | 'sky' | 'violet' | 'emerald';
   schedules: Schedule[];
   embedded?: boolean;
 }) {
   return (
     <section className="min-h-0 overflow-hidden rounded-md border border-slate-200 bg-white shadow-sm">
-      <header className={`border-b px-3 py-2.5 ${toneClasses[tone].header}`}>
+      <header className="border-b border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-900">
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-2">
-            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-white text-sm font-semibold ring-1 ring-black/5">
-              {step}
+            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-white text-sky-800 ring-1 ring-slate-200">
+              <Icon size={16} />
             </span>
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <Icon size={16} />
-                <h2 className="text-base font-semibold">{title}</h2>
-              </div>
-              <p className="mt-0.5 text-xs opacity-80">{description}</p>
+              <h2 className="text-base font-semibold text-slate-950">{title}</h2>
+              <p className="mt-0.5 text-xs text-slate-500">{description}</p>
             </div>
           </div>
-          <span className="rounded-full bg-white px-2.5 py-0.5 text-sm font-semibold ring-1 ring-black/5">
-            {schedules.length}
-          </span>
         </div>
       </header>
       <div className={embedded ? 'grid gap-1.5 p-2.5' : 'grid max-h-[calc(100vh-285px)] gap-1.5 overflow-y-auto p-2.5'}>
@@ -253,7 +253,7 @@ function StatusColumn({
           .slice()
           .sort((a, b) => a.requested_time.localeCompare(b.requested_time))
           .map((schedule) => (
-            <TvScheduleCard key={schedule.id} schedule={schedule} tone={tone} />
+            <TvScheduleCard key={schedule.id} schedule={schedule} />
           ))}
         {schedules.length === 0 ? (
           <EmptyState title="Sem fornecedores" description="Nenhum fornecedor nesta etapa." icon={<Clock size={22} />} />
@@ -263,19 +263,19 @@ function StatusColumn({
   );
 }
 
-function TvScheduleCard({ schedule, tone }: { schedule: Schedule; tone: 'amber' | 'sky' | 'violet' | 'emerald' }) {
+function TvScheduleCard({ schedule }: { schedule: Schedule }) {
   return (
     <article className="rounded-md border border-slate-200 bg-white p-2 shadow-sm">
       <div className="flex items-center justify-between gap-2">
         <p className="min-w-0 truncate text-sm font-semibold text-slate-950">{schedule.supplier_name}</p>
-        <span className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ring-1 ${toneClasses[tone].action}`}>
+        <span className="shrink-0 rounded-md bg-sky-50 px-2 py-0.5 text-xs font-semibold tabular-nums text-sky-900 ring-1 ring-sky-100">
           {schedule.requested_time}
         </span>
       </div>
 
       <div className="mt-1 grid grid-cols-[0.85fr_0.65fr_1fr_0.8fr] gap-1">
-        <OperationalChip label="Doca" value={schedule.dock ?? 'A definir'} highlight tone={tone} />
-        <OperationalChip label="Vol." value={String(schedule.quantity_volumes)} highlight tone={tone} />
+        <OperationalChip label="Doca" value={schedule.dock ?? 'A definir'} highlight />
+        <OperationalChip label="Vol." value={String(schedule.quantity_volumes)} highlight />
         <OperationalChip label="Placa" value={schedule.vehicle_plate ?? 'Aguard.'} />
         <OperationalChip label="Carga" value={schedule.load_type} />
       </div>
@@ -286,16 +286,14 @@ function TvScheduleCard({ schedule, tone }: { schedule: Schedule; tone: 'amber' 
 function OperationalChip({
   label,
   value,
-  highlight = false,
-  tone = 'sky'
+  highlight = false
 }: {
   label: string;
   value: string;
   highlight?: boolean;
-  tone?: 'amber' | 'sky' | 'violet' | 'emerald';
 }) {
   return (
-    <div className={`min-w-0 rounded-md px-1.5 py-1 ring-1 ${highlight ? toneClasses[tone].info : 'bg-slate-50 ring-slate-200'}`}>
+    <div className={`min-w-0 rounded-md px-1.5 py-1 ring-1 ${highlight ? 'bg-sky-50 text-sky-900 ring-sky-100' : 'bg-slate-50 ring-slate-200'}`}>
       <p className="text-[8px] font-semibold uppercase tracking-[0.04em] text-slate-500">{label}</p>
       <p className={highlight ? 'truncate text-xs font-semibold' : 'truncate text-[11px] font-semibold text-slate-800'}>
         {value}
@@ -303,30 +301,3 @@ function OperationalChip({
     </div>
   );
 }
-
-const toneClasses = {
-  amber: {
-    summary: 'border-amber-200 bg-amber-50 text-amber-900',
-    header: 'border-amber-200 bg-amber-50 text-amber-950',
-    action: 'bg-amber-50 text-amber-900 ring-amber-200',
-    info: 'bg-amber-50 text-amber-900 ring-amber-200'
-  },
-  sky: {
-    summary: 'border-sky-200 bg-sky-50 text-sky-900',
-    header: 'border-sky-200 bg-sky-50 text-sky-950',
-    action: 'bg-sky-50 text-sky-900 ring-sky-200',
-    info: 'bg-sky-50 text-sky-900 ring-sky-200'
-  },
-  violet: {
-    summary: 'border-violet-200 bg-violet-50 text-violet-900',
-    header: 'border-violet-200 bg-violet-50 text-violet-950',
-    action: 'bg-violet-50 text-violet-900 ring-violet-200',
-    info: 'bg-violet-50 text-violet-900 ring-violet-200'
-  },
-  emerald: {
-    summary: 'border-emerald-200 bg-emerald-50 text-emerald-900',
-    header: 'border-emerald-200 bg-emerald-50 text-emerald-950',
-    action: 'bg-emerald-50 text-emerald-900 ring-emerald-200',
-    info: 'bg-emerald-50 text-emerald-900 ring-emerald-200'
-  }
-};

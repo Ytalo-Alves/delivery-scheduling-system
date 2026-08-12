@@ -3,7 +3,7 @@ import type { AuthUser } from '../domain.js';
 import { toPublicUser } from '../domain.js';
 import { AppError } from '../errors.js';
 import type { Repositories } from '../repositories/index.js';
-import { comparePassword } from './password.js';
+import { comparePassword } from '../security/password.js';
 
 export class AuthService {
   constructor(

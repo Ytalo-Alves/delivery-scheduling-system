@@ -2,7 +2,7 @@ import type { AuthUser, Role } from '../domain.js';
 import { toPublicUser } from '../domain.js';
 import { AppError } from '../errors.js';
 import type { Repositories } from '../repositories/index.js';
-import { hashPassword } from './password.js';
+import { hashPassword } from '../security/password.js';
 
 export type CreateUserInput = {
   name: string;

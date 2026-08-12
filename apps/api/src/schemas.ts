@@ -9,6 +9,16 @@ const timeSchema = z
   .string()
   .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use horario no formato HH:mm');
 
+const invoiceFileUrlSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(1000)
+  .refine(
+    (value) => value.startsWith('invoice://') && value.length > 'invoice://'.length && !/[\r\n]/.test(value),
+    'Use um arquivo de nota fiscal enviado pela aplicacao'
+  );
+
 export const idParamSchema = z.object({
   id: z.string().min(1)
 });
@@ -45,7 +55,7 @@ export const createScheduleSchema = z.object({
   requested_time: timeSchema,
   quantity_volumes: z.coerce.number().int().positive(),
   quantity_items: z.coerce.number().int().positive(),
-  invoice_file_url: z.string().trim().min(1).max(1000),
+  invoice_file_url: invoiceFileUrlSchema,
   observations: z.string().trim().max(1000).optional()
 });
 
@@ -93,6 +103,10 @@ export const startReceivingSchema = z.object({
 });
 
 export const completeScheduleSchema = z.object({
+  notes: z.string().trim().max(1000).optional()
+});
+
+export const noShowScheduleSchema = z.object({
   notes: z.string().trim().max(1000).optional()
 });
 

@@ -2,7 +2,7 @@ import type { AuthUser, NotificationType, Schedule } from '../domain.js';
 import { nowIso } from '../domain.js';
 import { AppError } from '../errors.js';
 import type { NotificationFilters, Repositories } from '../repositories/index.js';
-import type { Mailer } from './mailer.js';
+import type { Mailer } from '../infra/mailer.js';
 
 function statusSubject(type: NotificationType, orderNumber: string) {
   const subjects: Record<NotificationType, string> = {
@@ -10,6 +10,7 @@ function statusSubject(type: NotificationType, orderNumber: string) {
     REJECTION: `Agendamento recusado - pedido ${orderNumber}`,
     CANCELLATION: `Agendamento cancelado - pedido ${orderNumber}`,
     RESCHEDULE: `Agendamento remarcado - pedido ${orderNumber}`,
+    NO_SHOW: `No-show registrado - pedido ${orderNumber}`,
     MANUAL: `Atualizacao do agendamento - pedido ${orderNumber}`
   };
   return subjects[type];
@@ -33,6 +34,7 @@ function statusMessage(type: NotificationType, schedule: Schedule, notes?: strin
     REJECTION: 'Seu agendamento foi recusado.',
     CANCELLATION: 'Seu agendamento foi cancelado.',
     RESCHEDULE: 'Seu agendamento foi remarcado.',
+    NO_SHOW: 'Foi registrado no-show para este agendamento.',
     MANUAL: 'Ha uma atualizacao sobre seu agendamento.'
   };
 
