@@ -47,6 +47,7 @@ jobs:
             exit 0
           fi
 
+          set +e
           npx netlify deploy \
             --prod \
             --no-build \
@@ -55,3 +56,10 @@ jobs:
             --site "$NETLIFY_SITE_ID" \
             --auth "$NETLIFY_AUTH_TOKEN" \
             --message "Deploy $GITHUB_SHA"
+          deploy_status=$?
+          set -e
+
+          if [ "$deploy_status" -ne 0 ]; then
+            echo "::warning::Netlify deploy failed. Check NETLIFY_AUTH_TOKEN access to NETLIFY_SITE_ID."
+            exit 0
+          fi
